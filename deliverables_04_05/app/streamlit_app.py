@@ -12,7 +12,7 @@ st.set_page_config(page_title="Machine Failure Detection", page_icon=":material/
 # White theme set from inside the app, so no config.toml is needed
 THEME = {"base": "light", "primaryColor": "#1d4ed8", "backgroundColor": "#ffffff",
          "secondaryBackgroundColor": "#f1f5fb", "textColor": "#172033"}
-if st.get_option("theme.base") != "light":
+if any(st.get_option(f"theme.{k}") != v for k, v in THEME.items()):
     for key, value in THEME.items():
         st._config.set_option(f"theme.{key}", value)
     st.rerun()
@@ -58,6 +58,23 @@ st.markdown("""<style>
 .reason em {font-style:normal; font-weight:700}
 .bar {height:8px; margin-top:5px; border-radius:8px; background:#e8eef8}
 .up .bar i {background:#dc2626} .down .bar i {background:#2563eb}
+[data-testid="stMetric"] {padding:14px 16px; border-top:3px solid #2563eb}
+[data-testid="stMetricValue"] {font-size:1.6rem}
+[data-testid="stFormSubmitButton"] button {background:#1d4ed8; border-color:#1d4ed8; color:#fff}
+[data-testid="stFormSubmitButton"] button:hover {background:#1e40af; transform:translateY(-2px); box-shadow:0 6px 16px rgba(29,78,216,.3)}
+.verdict.good {background:#14532d; border-color:#14532d} .verdict.bad {background:#7f1d1d; border-color:#7f1d1d}
+.verdict, .verdict h2, .verdict p, .verdict .score span {color:#fff}
+.verdict > div:first-child {flex:1; min-width:230px}
+.meter {margin-top:16px}
+.group {min-height:100%}
+.st-key-plot, .st-key-about {background:#fff; border-radius:14px; padding:22px; box-shadow:0 8px 24px rgba(30,58,138,.10)}
+.st-key-plot img {border-radius:8px}
+@keyframes rise {from {opacity:0; transform:translateY(12px)} to {opacity:1; transform:none}}
+@keyframes grow {from {width:0}}
+@keyframes shake {25% {transform:translateX(-5px)} 75% {transform:translateX(5px)}}
+.verdict, .group, .step, [data-testid="stMetric"], .st-key-plot, .st-key-about {animation:rise .5s ease both}
+.meter i, .bar i {animation:grow .8s ease both}
+@media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
 </style>""", unsafe_allow_html=True)
 uri = base64.b64encode(BANNER.encode()).decode()
 st.markdown(f'<img class="banner" alt="Machine Failure Detection" src="data:image/svg+xml;base64,{uri}">',
@@ -133,10 +150,10 @@ with st.sidebar:
         raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type")}
         headings = {"Air temperature [K]": ":material/thermostat: Temperatures",
                     "Rotational speed [rpm]": ":material/settings: Motion and wear"}
-        for name, (lo, hi, _) in LIMITS.items():
+        for i, (name, (lo, hi, _)) in enumerate(LIMITS.items()):
             if name in headings:
                 st.markdown(f"**{headings[name]}**")
-            raw[name] = st.text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
+            raw[name] = st.container(key=f"field{i}").text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
         submitted = st.form_submit_button("Predict", type="primary", width="stretch",
                                           icon=":material/analytics:")
 
@@ -145,6 +162,15 @@ result_tab, global_tab, about_tab = st.tabs(
 
 if submitted:
     guide.empty()
+    for i, name in enumerate(LIMITS):
+        problem = next((e for e in validate(raw)[1] if e.startswith(name)), None)
+        if problem:
+            note = "Please fill in this field" if not raw[name].strip() else "Please check this value"
+            field = f".st-key-field{i}"
+            st.markdown(f"<style>{field} {{animation:shake .35s ease 2}} {field} label p {{color:#dc2626}} "
+                        f'{field} [data-testid="stTextInputRootElement"] {{border:2px solid #dc2626 !important; background:#fef2f2}} '
+                        f'{field}::after {{content:"{note}"; color:#dc2626; font-size:.8rem}}</style>',
+                        unsafe_allow_html=True)
 
 with result_tab:
     if not submitted:
@@ -174,10 +200,10 @@ with result_tab:
                 for column, name in zip(st.columns(5), LIMITS):
                     label, unit = name[:-1].split(" [")
                     column.metric(label, f"{row[name]:g} {unit}")
-                st.markdown(f'<div class="verdict {kind}"><h2>{title}</h2><p>{advice}</p>'
-                            f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div>'
+                st.markdown(f'<div class="verdict {kind}"><h2>{"⚠" if kind == "bad" else "✓"} {title}</h2><p>{advice}</p>'
+                            f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div></div>'
                             f'<div class="meter"><i class="{kind}" style="width:{score * 100:.0f}%"></i><u></u></div>'
-                            '<div class="scale"><span>0</span><span>Failure above 0.50</span><span>1</span></div></div>',
+                            '<div class="scale"><span>0</span><span>Failure above 0.50</span><span>1</span></div>',
                             unsafe_allow_html=True)
 
                 shown = {c: f"{x[c].iloc[0]:g}" for c in NUM}
@@ -195,9 +221,9 @@ with result_tab:
 
                 st.subheader("Why did the model decide this?")
                 left, right = st.columns(2)
-                left.markdown('<div class="group up"><h4>Pushed the risk up</h4>' + reasons(effects[effects >= 0.01].head(4))
+                left.markdown('<div class="group up"><h4>Pushed the risk up</h4>' + reasons(effects[effects >= 0.001].head(4))
                               + '</div>', unsafe_allow_html=True)
-                right.markdown('<div class="group down"><h4>Pushed the risk down</h4>' + reasons(effects[effects <= -0.01].head(4))
+                right.markdown('<div class="group down"><h4>Pushed the risk down</h4>' + reasons(effects[effects <= -0.001].head(4))
                                + '</div>', unsafe_allow_html=True)
                 st.caption("Longer bar means a stronger influence on this result. These show how the model decided, "
                            "not the proven cause of a fault.")
@@ -208,15 +234,24 @@ with result_tab:
                 st.error(f"Prediction failed for this input ({type(e).__name__}). Please check the values.")
 
 with global_tab:
-    image = HERE.parent / "eval_xai/outputs/shap_global.png"
-    if image.exists():
-        st.image(str(image), width="stretch")
-    else:
-        st.info("Run evaluate_and_explain.py to generate the global plot.")
+    with st.container(border=True, key="plot"):
+        st.subheader("What matters most to the model")
+        st.caption("Overall view across many machines, not only the one you just checked.")
+        image = HERE.parent / "eval_xai/outputs/shap_global.png"
+        if image.exists():
+            st.columns([1, 6, 1])[1].image(str(image), width="stretch")
+        else:
+            st.info("Run evaluate_and_explain.py to generate the global plot.")
 
 with about_tab:
-    for column, (label, value) in zip(st.columns(4), [("Recall", "0.62"), ("Precision", "0.92"),
-                                                     ("F1", "0.74"), ("ROC-AUC", "0.94")]):
-        column.metric(label, value, border=True)
-    st.write("Random Forest, scored on 2,000 held-out rows of the synthetic AI4I 2020 dataset. "
-             "Scores are raw and not calibrated probabilities.")
+    with st.container(border=True, key="about"):
+        st.subheader("How well the model did in testing")
+        for column, (label, value, meaning) in zip(st.columns(4), [
+                ("Recall", "0.62", "Share of real failures it caught"),
+                ("Precision", "0.92", "Share of its alarms that were right"),
+                ("F1", "0.74", "Balance of recall and precision"),
+                ("ROC-AUC", "0.94", "How well it ranks risky machines")]):
+            column.metric(label, value, border=True)
+            column.caption(meaning)
+        st.write("Random Forest, scored on 2,000 held-out rows of the synthetic AI4I 2020 dataset. "
+                 "Scores are raw and not calibrated probabilities.")
