@@ -42,6 +42,23 @@ st.markdown("""<style>
 .stButton button, [data-testid="stFormSubmitButton"] button {border-radius:10px; transition:transform .15s, box-shadow .15s}
 .stButton button:hover, [data-testid="stFormSubmitButton"] button:hover {transform:translateY(-2px); box-shadow:0 6px 18px rgba(56,189,248,.3)}
 [data-testid="stFormSubmitButton"] button {background:#0284c7; border-color:#0284c7; color:#fff}
+.verdict {display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:22px 26px; border-radius:16px; border:2px solid; animation:rise .5s ease both}
+.verdict.bad {border-color:#ef4444; background:rgba(239,68,68,.12)}
+.verdict.good {border-color:#22c55e; background:rgba(34,197,94,.12)}
+.verdict h2 {padding:0; margin:0} .verdict p {margin:6px 0 0}
+.score {text-align:center} .score b {font-size:2.8rem; display:block; line-height:1.1} .score span {font-size:.8rem; opacity:.75}
+.meter {position:relative; height:12px; margin-top:14px; border-radius:8px; background:rgba(128,128,128,.25)}
+.meter i, .bar i {display:block; height:100%; border-radius:8px; animation:grow .9s ease both}
+.meter i.bad {background:#ef4444} .meter i.good {background:#22c55e}
+.meter u {position:absolute; left:50%; top:-4px; width:2px; height:20px; background:currentColor}
+.scale {display:flex; justify-content:space-between; font-size:.8rem; opacity:.7; margin:6px 0 10px}
+.group {border:1px solid rgba(128,128,128,.28); border-radius:14px; padding:14px 18px; animation:rise .7s ease both}
+.group h4 {padding:0 0 8px}
+.reason {margin:12px 0} .reason > div:first-child {display:flex; justify-content:space-between; gap:10px}
+.reason em {font-style:normal; font-weight:700}
+.bar {height:8px; margin-top:5px; border-radius:8px; background:rgba(128,128,128,.2)}
+.up .bar i {background:#ef4444} .down .bar i {background:#38bdf8}
+@keyframes grow {from {width:0}}
 @media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
 </style>""", unsafe_allow_html=True)
 uri = base64.b64encode(BANNER.encode()).decode()
@@ -50,7 +67,8 @@ st.markdown(f'<img class="banner" alt="Machine Failure Detection" src="data:imag
 steps = [("1. Enter readings", "Use the side panel, or load an example."),
          ("2. Press Predict", "The model checks the machine."),
          ("3. Read the result", "See the score and what affected it.")]
-st.markdown('<div class="steps">' + "".join(f'<div class="step"><b>{t}</b>{d}</div>' for t, d in steps)
+guide = st.empty()
+guide.markdown('<div class="steps">' + "".join(f'<div class="step"><b>{t}</b>{d}</div>' for t, d in steps)
             + '</div>', unsafe_allow_html=True)
 
 # (hard minimum, hard maximum, example)
@@ -115,13 +133,20 @@ with st.sidebar:
                       icon=":material/check_circle:" if label.startswith("Healthy") else ":material/warning:")
     with st.form("inputs"):
         raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type")}
+        headings = {"Air temperature [K]": ":material/thermostat: Temperatures",
+                    "Rotational speed [rpm]": ":material/settings: Motion and wear"}
         for name, (lo, hi, _) in LIMITS.items():
+            if name in headings:
+                st.markdown(f"**{headings[name]}**")
             raw[name] = st.text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
         submitted = st.form_submit_button("Predict", type="primary", width="stretch",
                                           icon=":material/analytics:")
 
 result_tab, global_tab, about_tab = st.tabs(
     [":material/speed: Prediction", ":material/bar_chart: What matters most", ":material/info: About the model"])
+
+if submitted:
+    guide.empty()
 
 with result_tab:
     if not submitted:
@@ -142,32 +167,46 @@ with result_tab:
                                    f"({lo:g} to {hi:g}). Treat the result as unreliable.")
                 z = prep.transform(x)
                 score = float(model.predict_proba(z)[0, 1])
-                left, right = st.columns([2, 1])
-                with left:
-                    if score > 0.5:
-                        st.error("### Prediction: FAILURE", icon=":material/error:")
-                    else:
-                        st.success("### Prediction: no failure flagged", icon=":material/verified:")
-                    st.progress(score)
-                    st.caption("Decision threshold 0.50. 'No failure flagged' does not mean safe: "
-                               "the model missed 27 of 71 test failures.")
-                right.metric("Failure score (RAW, uncalibrated)", f"{score:.2f}", border=True)
                 values, base = shap_failure(model, z)
-                s = pd.Series(values[0], index=prep.get_feature_names_out())
-                s = s.reindex(s.abs().sort_values(ascending=False).index)
-                s.index = [k.split("__")[1] for k in s.index]
-                st.subheader("Why this score")
-                d = s.rename_axis("Feature").reset_index(name="Effect")
-                st.altair_chart(alt.Chart(d).mark_bar(cornerRadius=4).encode(
-                    x=alt.X("Effect:Q", title="Effect on score"),
-                    y=alt.Y("Feature:N", sort=None, title=None, axis=alt.Axis(labelLimit=260)),
-                    color=alt.condition("datum.Effect > 0", alt.value("#ef4444"), alt.value("#38bdf8")),
-                    tooltip=["Feature", alt.Tooltip("Effect:Q", format=".3f")]), width="stretch")
-                st.caption("Red raises the failure score, blue lowers it.")
-                st.write(f"Average score {base:.3f}, this input {score:.3f}. Largest effects:")
-                for k, v in s.head(3).items():
-                    shown = f"{x[k].iloc[0]:g}" if k in x else f"is {row['Type']}"
-                    st.write(f"- {k} ({shown}) {'raises' if v > 0 else 'lowers'} the score by {abs(v):.3f}")
+                effects = pd.Series(values[0], index=[k.split("__")[1] for k in prep.get_feature_names_out()])
+                effects = effects.groupby(lambda k: "Product type" if k.startswith("Type_") else k).sum()
+                effects = effects.reindex(effects.abs().sort_values(ascending=False).index)
+                failed = score > 0.5
+                kind, title, advice = (("bad", "Failure risk detected", "Suggested next step: inspect this machine before running it further.")
+                                       if failed else
+                                       ("good", "No failure flagged", "This is not a guarantee: the model missed 27 of 71 failures in testing."))
+                st.markdown(f'<div class="verdict {kind}"><div><h2>{title}</h2><p>{advice}</p></div>'
+                            f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div></div>'
+                            f'<div class="meter"><i class="{kind}" style="width:{score * 100:.0f}%"></i><u></u></div>'
+                            '<div class="scale"><span>0</span><span>Failure above 0.50</span><span>1</span></div>',
+                            unsafe_allow_html=True)
+
+                shown = {c: f"{x[c].iloc[0]:g}" for c in NUM}
+                shown["Temperature Difference [K]"] = f'{x["Temperature Difference [K]"].iloc[0]:.1f}'
+                shown["Mechanical Power Proxy"] = f'{x["Mechanical Power Proxy"].iloc[0]:,.0f}'
+                shown["Product type"] = row["Type"]
+
+
+                def reasons(items):
+                    if items.empty:
+                        return '<p class="none">No notable factor.</p>'
+                    top = effects.abs().max()
+                    return "".join(f'<div class="reason"><div><span>{"Mechanical load (torque × speed)" if k == "Mechanical Power Proxy" else k}</span><em>{shown[k]}</em></div>'
+                                   f'<div class="bar"><i style="width:{abs(v) / top * 100:.0f}%"></i></div></div>'
+                                   for k, v in items.items())
+
+
+                st.subheader("Why did the model decide this?")
+                left, right = st.columns(2)
+                left.markdown('<div class="group up"><h4>Pushed the risk up</h4>' + reasons(effects[effects >= 0.01].head(4))
+                              + '</div>', unsafe_allow_html=True)
+                right.markdown('<div class="group down"><h4>Pushed the risk down</h4>' + reasons(effects[effects <= -0.01].head(4))
+                               + '</div>', unsafe_allow_html=True)
+                st.caption("Longer bar means a stronger influence on this result. These show how the model decided, "
+                           "not the proven cause of a fault.")
+                with st.expander("Technical details (SHAP values)", icon=":material/data_table:"):
+                    st.write(f"Average score {base:.3f}, this input {score:.3f}.")
+                    st.dataframe(effects.rename("SHAP effect").round(3), width="stretch")
             except Exception as e:
                 st.error(f"Prediction failed for this input ({type(e).__name__}). Please check the values.")
 
