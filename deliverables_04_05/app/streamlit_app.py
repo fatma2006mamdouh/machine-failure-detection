@@ -256,10 +256,14 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     transform: rotate(20deg) scale(1.06) !important;
 }}
 
-/* Home Hero Section (No top line, tighter website spacing) */
+/* Home Hero Section: Fills exactly one viewport down to the stats boxes */
 .hero {{
-    padding: 46px 0 42px 0;
-    margin: 10px 0 48px 0;
+    min-height: calc(100vh - 115px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 0 36px 0;
+    margin: 0 0 60px 0;
 }}
 .hero-top {{
     display: flex;
@@ -402,7 +406,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     margin: 0 0 18px 0;
 }}
 
-/* Form Card & Inputs */
+/* Form Card & Text Inputs */
 [data-testid="stForm"] {{
     background: {bg_elevated} !important;
     border: 1px solid {border} !important;
@@ -413,8 +417,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 }}
 .stApp [data-testid="stTextInputRootElement"],
 .stApp [data-baseweb="input"],
-.stApp [data-baseweb="base-input"],
-.stApp [data-baseweb="select"] > div {{
+.stApp [data-baseweb="base-input"] {{
     background-color: {bg_input} !important;
     color: {text} !important;
     border: 1px solid {border_strong} !important;
@@ -425,9 +428,38 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.92rem !important;
 }}
-[data-baseweb="popover"] ul, [role="listbox"], [role="option"] {{
-    background: {bg_elevated} !important;
+
+/* Complete Fix for Type Selectbox in Dark & Light Mode */
+.stApp [data-testid="stSelectbox"] div,
+.stApp [data-baseweb="select"] > div,
+.stApp [data-baseweb="select"] div[role="button"],
+.stApp [data-baseweb="select"] input {{
+    background-color: {bg_input} !important;
     color: {text} !important;
+    border-color: {border_strong} !important;
+    border-radius: 10px !important;
+}}
+.stApp [data-baseweb="select"] span,
+.stApp [data-baseweb="select"] div[value] {{
+    color: {text} !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.92rem !important;
+}}
+.stApp [data-baseweb="select"] svg {{
+    fill: {text} !important;
+    color: {text} !important;
+}}
+[data-baseweb="popover"],
+[data-baseweb="popover"] ul,
+[role="listbox"],
+[role="option"] {{
+    background-color: {bg_elevated} !important;
+    color: {text} !important;
+}}
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {{
+    background-color: {accent} !important;
+    color: #ffffff !important;
 }}
 
 /* Buttons */
@@ -972,49 +1004,3 @@ with about_tab:
             "Random Forest, scored on **2,000 held-out rows** of the synthetic **AI4I 2020** dataset. "
             "Scores are raw and not calibrated probabilities."
         )
-
-
-/* 1. Fix Home Page to fill exactly one full viewport down to the stats boxes */
-.hero {
-    min-height: calc(100vh - 115px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 24px 0 36px 0;
-    margin: 0 0 60px 0;
-}
-
-/* 2. Complete Fix for Type Selectbox in Dark & Light Mode */
-.stApp [data-testid="stSelectbox"] div,
-.stApp [data-baseweb="select"] > div,
-.stApp [data-baseweb="select"] div[role="button"],
-.stApp [data-baseweb="select"] input {
-    background-color: {bg_input} !important;
-    color: {text} !important;
-    border-color: {border_strong} !important;
-    border-radius: 10px !important;
-}
-.stApp [data-baseweb="select"] span,
-.stApp [data-baseweb="select"] div[value] {
-    color: {text} !important;
-    font-family: 'JetBrains Mono', monospace !important;
-    font-size: 0.92rem !important;
-}
-.stApp [data-baseweb="select"] svg {
-    fill: {text} !important;
-    color: {text} !important;
-}
-[data-baseweb="popover"],
-[data-baseweb="popover"] ul,
-[role="listbox"],
-[role="option"] {
-    background-color: {bg_elevated} !important;
-    color: {text} !important;
-}
-[role="option"]:hover,
-[role="option"][aria-selected="true"] {
-    background-color: {accent} !important;
-    color: #ffffff !important;
-}
-
-
