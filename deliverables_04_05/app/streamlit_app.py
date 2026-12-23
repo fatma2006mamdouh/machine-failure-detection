@@ -57,7 +57,7 @@ st.markdown("""<style>
 .reason {margin:12px 0} .reason > div:first-child {display:flex; justify-content:space-between; gap:10px}
 .reason em {font-style:normal; font-weight:700}
 .bar {height:8px; margin-top:5px; border-radius:8px; background:#e8eef8}
-.up .bar i {background:#dc2626} .down .bar i {background:#2563eb}
+.up .bar i {background:#c8605b} .down .bar i {background:#2563eb}
 [data-testid="stMetric"] {padding:14px 16px; border-top:3px solid #2563eb}
 [data-testid="stMetricValue"] {font-size:1.6rem}
 [data-testid="stFormSubmitButton"] button {background:#1d4ed8; border-color:#1d4ed8; color:#fff}
@@ -142,6 +142,7 @@ for name, (_, _, example) in LIMITS.items():
     st.session_state.setdefault(name, str(example))
 
 with st.sidebar:
+    dark = st.toggle(":material/dark_mode: Dark mode", key="dark")
     st.header(":material/sensors: Sensor readings")
     for column, (label, args) in zip(st.columns(2), EXAMPLES.items()):
         column.button(label.split()[0], on_click=fill, args=args, width="stretch",
@@ -157,26 +158,58 @@ with st.sidebar:
         submitted = st.form_submit_button("Predict", type="primary", width="stretch",
                                           icon=":material/analytics:")
 
+st.markdown("""<style>
+.stApp, [data-testid="stSidebar"], [data-testid="stForm"], .step, .group {transition:background-color .3s, border-color .3s}
+.verdict.good {background:#e8f5ec; border:1px solid #9bcfab; border-left:8px solid #4c9a67}
+.verdict.bad {background:#fcedec; border:1px solid #e8b4b0; border-left:8px solid #c8605b}
+.stApp .verdict.good :is(h2,p,b,span) {color:#1c5434} .stApp .verdict.bad :is(h2,p,b,span) {color:#8a2c28}
+.meter i.good {background:#4c9a67} .meter i.bad {background:#c8605b}
+</style>""", unsafe_allow_html=True)
+
+if dark:
+    st.markdown("""<style>
+.stApp, [data-testid="stHeader"] {background:#0f1624; color:#e5e9f2}
+.stApp :is(h1,h2,h3,h4,p,label,li,summary,th,td,[data-testid="stMetricValue"]) {color:#e5e9f2}
+[data-testid="stHeader"] :is(button,a,svg), [data-testid="stSidebar"] svg, [data-testid="stExpander"] svg {color:#e5e9f2}
+[data-testid="stSidebar"] {background:#151e30; border-right-color:#2b3852}
+.stApp :is([data-testid="stForm"],[data-testid="stMetric"],.step,.group,.st-key-plot,.st-key-about,[data-testid="stExpander"] details) {background:#182338; border-color:#2b3852}
+.stApp :is([data-testid="stTextInputRootElement"],[data-baseweb="input"],[data-baseweb="base-input"],[data-baseweb="select"] > div,[data-testid="stSelectbox"] div:has(> input),input) {background-color:#0f1624; color:#e5e9f2; border-color:#3a4a6b}
+[data-baseweb="popover"] ul, [role="listbox"], [role="option"] {background:#182338 !important; color:#e5e9f2 !important}
+.stApp .stButton button {background:#182338; border-color:#3a4a6b}
+.stApp [data-testid="stFormSubmitButton"] button p {color:#fff}
+.stApp .stButton button :is(p,span) {color:#e5e9f2}
+[data-testid="stTooltipIcon"] svg {stroke:#a7b3c9}
+.stApp .step b, .stApp [role="tab"][aria-selected="true"] p {color:#7fb0ff}
+.meter, .bar {background:#2b3852} .meter u {background:#e5e9f2}
+.scale {color:#a7b3c9}
+.verdict.good {background:#16281f; border-color:#35654a; border-left-color:#5fae7b}
+.verdict.bad {background:#2c1c20; border-color:#70404a; border-left-color:#d0736e}
+.stApp .verdict.good :is(h2,p,b,span) {color:#bfe3cb} .stApp .verdict.bad :is(h2,p,b,span) {color:#f0c3c0}
+</style>""", unsafe_allow_html=True)
+
 result_tab, global_tab, about_tab = st.tabs(
     [":material/speed: Prediction", ":material/bar_chart: What matters most", ":material/info: About the model"])
 
 if submitted:
+    st.session_state["last"] = dict(raw)
+if "last" in st.session_state:
     guide.empty()
+if submitted:
     for i, name in enumerate(LIMITS):
         problem = next((e for e in validate(raw)[1] if e.startswith(name)), None)
         if problem:
             note = "Please fill in this field" if not raw[name].strip() else "Please check this value"
             field = f".st-key-field{i}"
-            st.markdown(f"<style>{field} {{animation:shake .35s ease 2}} {field} label p {{color:#dc2626}} "
+            st.markdown(f"<style>{field} {{animation:shake .35s ease 2}} {field} label p {{color:#ef4444 !important}} "
                         f'{field} [data-testid="stTextInputRootElement"] {{border:2px solid #dc2626 !important; background:#fef2f2}} '
                         f'{field}::after {{content:"{note}"; color:#dc2626; font-size:.8rem}}</style>',
                         unsafe_allow_html=True)
 
 with result_tab:
-    if not submitted:
+    if "last" not in st.session_state:
         st.info("No prediction yet. Press Predict in the side panel (top-left arrow on phones).")
     else:
-        row, errors = validate(raw)
+        row, errors = validate(st.session_state["last"])
         for message in errors:
             st.error(message)
         if not errors:
@@ -229,7 +262,7 @@ with result_tab:
                            "not the proven cause of a fault.")
                 with st.expander("Technical details (SHAP values)"):
                     st.write(f"Average score {base:.3f}, this input {score:.3f}.")
-                    st.dataframe(effects.rename("SHAP effect").round(3), width="stretch")
+                    st.table(effects.rename("SHAP effect").map("{:.3f}".format))
             except Exception as e:
                 st.error(f"Prediction failed for this input ({type(e).__name__}). Please check the values.")
 
