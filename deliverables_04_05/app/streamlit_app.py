@@ -15,6 +15,19 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
+# --- Session State & Theme Callback ---
+st.session_state.setdefault("dark", False)
+
+def toggle_theme():
+    st.session_state["dark"] = not st.session_state["dark"]
+
+dark = st.session_state["dark"]
+
+# Sync Streamlit internal base theme so inputs, menus & popovers follow cleanly
+target_base = "dark" if dark else "light"
+if st.get_option("theme.base") != target_base:
+    st._config.set_option("theme.base", target_base)
+
 # --- Constants & Model Loading ---
 LIMITS = {
     "Air temperature [K]": (250, 350, 300.0),
@@ -76,35 +89,8 @@ def fill(kind, values):
 for name, (_, _, example) in LIMITS.items():
     st.session_state.setdefault(name, str(example))
 st.session_state.setdefault("Type", "M")
-st.session_state.setdefault("dark", False)
 
-# --- Top Navbar ---
-nav_l, nav_m, nav_r = st.columns([2.8, 6.2, 1.0], vertical_alignment="center")
-with nav_l:
-    st.markdown(
-        '<div class="brand">MACHINE FAILURE<span class="dot">.</span></div>',
-        unsafe_allow_html=True
-    )
-with nav_m:
-    st.markdown(
-        '<div class="nav-pill">'
-        '<a href="#home">Home</a>'
-        '<a href="#diagnose">Diagnose</a>'
-        '<a href="#results">Insights</a>'
-        '<span class="sep">|</span>'
-        '<span class="live-dot"></span><span class="live-txt">MODEL LIVE</span>'
-        '</div>',
-        unsafe_allow_html=True
-    )
-with nav_r:
-    icon_label = "☀" if st.session_state["dark"] else "☾"
-    if st.button(icon_label, key="theme_btn", help="Toggle light / dark mode"):
-        st.session_state["dark"] = not st.session_state["dark"]
-        st.rerun()
-
-dark = st.session_state["dark"]
-
-# --- Strong Theme Variables (Exact Neuron Dark & Light Palettes) ---
+# --- Theme Palette ---
 if dark:
     bg = "#0e0e0d"
     bg_elevated = "#161614"
@@ -127,6 +113,8 @@ if dark:
     track = "#252420"
     cursor_dot = "#f2f0ea"
     cursor_ring = "rgba(217, 93, 57, 0.6)"
+    stat_shadow = "0 8px 28px rgba(255, 255, 255, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.08)"
+    stat_shadow_hover = "0 12px 34px rgba(255, 255, 255, 0.10), 0 0 0 1px rgba(217, 93, 57, 0.45)"
 else:
     bg = "#f4f2ec"
     bg_elevated = "#fbfaf7"
@@ -149,7 +137,10 @@ else:
     track = "#e5e2d8"
     cursor_dot = "#141413"
     cursor_ring = "rgba(200, 75, 40, 0.45)"
+    stat_shadow = "0 8px 24px rgba(20, 20, 19, 0.06), 0 0 0 1px rgba(222, 219, 210, 0.9)"
+    stat_shadow_hover = "0 12px 30px rgba(20, 20, 19, 0.10), 0 0 0 1px rgba(200, 75, 40, 0.4)"
 
+# --- CSS ---
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
@@ -182,7 +173,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 
 .block-container {{
     max-width: 1180px;
-    padding-top: 1.2rem;
+    padding-top: 1.4rem;
     padding-bottom: 4.5rem;
 }}
 
@@ -217,6 +208,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.74rem;
     letter-spacing: 0.06em;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
 }}
 .nav-pill a {{
     color: {text_muted} !important;
@@ -264,16 +256,10 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     transform: rotate(20deg) scale(1.06) !important;
 }}
 
-/* Home Hero Section (Dedicated Intro Page) */
+/* Home Hero Section (No top line, tighter website spacing) */
 .hero {{
-    min-height: 72vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 40px 0 48px 0;
-    border-top: 1px solid {border};
-    border-bottom: 1px solid {border};
-    margin: 22px 0 64px 0;
+    padding: 46px 0 42px 0;
+    margin: 10px 0 48px 0;
 }}
 .hero-top {{
     display: flex;
@@ -283,7 +269,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: {text_muted};
-    margin-bottom: 42px;
+    margin-bottom: 28px;
 }}
 .hero-grid {{
     display: flex;
@@ -309,7 +295,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     color: {accent};
 }}
 .hero-right {{
-    max-width: 410px;
+    max-width: 420px;
 }}
 .hero-sub {{
     font-size: 1.02rem;
@@ -358,20 +344,37 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     border-color: {accent};
     color: {accent} !important;
 }}
+
+/* Highlight Boxes for Hero Stats */
 .hero-stats {{
-    display: flex;
-    gap: 36px;
-    flex-wrap: wrap;
-    margin-top: 56px;
-    padding-top: 24px;
-    border-top: 1px solid {border};
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 18px;
+    margin-top: 44px;
+}}
+@media (max-width: 768px) {{
+    .hero-stats {{
+        grid-template-columns: repeat(2, 1fr);
+    }}
+}}
+.stat-item {{
+    background: {bg_elevated};
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: {stat_shadow};
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}}
+.stat-item:hover {{
+    transform: translateY(-3px);
+    box-shadow: {stat_shadow_hover};
 }}
 .stat-item b {{
     display: block;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 1.25rem;
+    font-size: 1.55rem;
     font-weight: 600;
     color: {text};
+    margin-bottom: 4px;
 }}
 .stat-item span {{
     font-family: 'JetBrains Mono', monospace;
@@ -406,6 +409,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     border-radius: 16px !important;
     padding: 26px 28px !important;
     margin-bottom: 28px !important;
+    box-shadow: {stat_shadow};
 }}
 .stApp [data-testid="stTextInputRootElement"],
 .stApp [data-baseweb="input"],
@@ -578,6 +582,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     border-radius: 14px;
     padding: 20px 22px;
     height: 100%;
+    box-shadow: {stat_shadow};
     animation: rise 0.45s ease both;
 }}
 .group h4 {{
@@ -626,6 +631,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     border: 1px solid {border} !important;
     border-radius: 12px !important;
     padding: 14px 16px !important;
+    box-shadow: {stat_shadow};
 }}
 [data-testid="stMetricLabel"] p {{
     font-family: 'JetBrains Mono', monospace !important;
@@ -644,6 +650,7 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
     border: 1px solid {border} !important;
     border-radius: 16px !important;
     padding: 22px !important;
+    box-shadow: {stat_shadow};
 }}
 .st-key-plot img {{ border-radius: 10px; }}
 
@@ -681,6 +688,33 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(10px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes grow {{ from {{ width: 0; }} }}
 </style>""", unsafe_allow_html=True)
+
+# --- Top Navbar ---
+nav_l, nav_m, nav_r = st.columns([2.8, 6.2, 1.0], vertical_alignment="center")
+with nav_l:
+    st.markdown(
+        '<div class="brand">MACHINE FAILURE<span class="dot">.</span></div>',
+        unsafe_allow_html=True
+    )
+with nav_m:
+    st.markdown(
+        '<div class="nav-pill">'
+        '<a href="#home">Home</a>'
+        '<a href="#diagnose">Diagnose</a>'
+        '<a href="#results">Insights</a>'
+        '<span class="sep">|</span>'
+        '<span class="live-dot"></span><span class="live-txt">MODEL LIVE</span>'
+        '</div>',
+        unsafe_allow_html=True
+    )
+with nav_r:
+    icon_label = "☀" if dark else "☾"
+    st.button(
+        icon_label,
+        key="theme_btn",
+        help="Toggle light / dark mode",
+        on_click=toggle_theme
+    )
 
 # --- Smooth Trailing Cursor Script ---
 components.html(
@@ -774,7 +808,7 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-# --- 2. Input Section (Original Field Names Preserved) ---
+# --- 2. Input Section ---
 st.markdown('<div id="diagnose" class="section-kicker">01 / DIAGNOSTIC CONSOLE</div>', unsafe_allow_html=True)
 st.markdown('<div class="section-title">Enter sensor readings</div>', unsafe_allow_html=True)
 
