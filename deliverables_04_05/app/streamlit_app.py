@@ -8,6 +8,14 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "eval_xai"))
 st.set_page_config(page_title="Machine Failure Detection", page_icon=":material/precision_manufacturing:", layout="wide")
 
+# White theme set from inside the app, so no config.toml is needed
+THEME = {"base": "light", "primaryColor": "#1f2328", "backgroundColor": "#ffffff",
+         "secondaryBackgroundColor": "#f6f6f4", "textColor": "#1f2328"}
+if st.get_option("theme.base") != "light":
+    for key, value in THEME.items():
+        st._config.set_option(f"theme.{key}", value)
+    st.rerun()
+
 st.markdown("""<style>
 .block-container {max-width:1180px; padding-top:3.5rem}
 .head {border-bottom:3px solid #1f2328; padding-bottom:14px; margin-bottom:10px}
