@@ -1,75 +1,37 @@
-import base64
 import math
 import sys
-import time
 from pathlib import Path
-import altair as alt
 import pandas as pd
 import streamlit as st
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "eval_xai"))
 st.set_page_config(page_title="Machine Failure Detection", page_icon=":material/precision_manufacturing:", layout="wide")
-def gear(x, y, r, color, seconds, direction):
-    teeth = "".join(f'<rect x="-7" y="{-r - 12}" width="14" height="16" rx="3" transform="rotate({a})"/>'
-                    for a in range(0, 360, 36))
-    return (f'<g transform="translate({x} {y})" fill="{color}"><g>{teeth}<circle r="{r}"/>'
-            f'<circle r="{r * 0.4}" fill="#0f2747"/><animateTransform attributeName="transform" type="rotate" '
-            f'from="0" to="{360 * direction}" dur="{seconds}s" repeatCount="indefinite"/></g></g>')
-
-
-BANNER = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" font-family="Segoe UI,Arial,sans-serif">'
-          '<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#0b1b33"/>'
-          '<stop offset="1" stop-color="#14406b"/></linearGradient></defs>'
-          '<rect width="1200" height="260" rx="22" fill="url(#g)"/>'
-          + gear(990, 115, 62, "#38bdf8", 12, 1) + gear(1096, 172, 40, "#f59e0b", 8, -1)
-          + '<text x="56" y="105" font-size="44" font-weight="700" fill="#fff">Machine Failure Detection</text>'
-          '<text x="56" y="148" font-size="22" fill="#b6cbe6">Check a machine from its sensor readings</text>'
-          '<path d="M56 205H280l14-28 18 52 16-38 12 14H760" fill="none" stroke="#38bdf8" stroke-width="3" '
-          'stroke-dasharray="900"><animate attributeName="stroke-dashoffset" values="900;0;0" dur="4s" '
-          'repeatCount="indefinite"/></path></svg>')
 
 st.markdown("""<style>
-@keyframes rise {from {opacity:0; transform:translateY(18px)} to {opacity:1; transform:none}}
-.block-container {max-width:1150px; padding-top:3.5rem}
-.banner {width:100%; animation:rise .7s ease both}
-.steps {display:flex; gap:14px; flex-wrap:wrap; margin:14px 0}
-.step {flex:1; min-width:200px; padding:16px 18px; border-radius:14px; border:1px solid rgba(128,128,128,.28);
-       animation:rise .7s ease both; transition:transform .2s, border-color .2s}
-.step:hover {transform:translateY(-4px); border-color:#38bdf8}
-.step b {display:block; color:#38bdf8; margin-bottom:4px}
-[data-testid="stAlert"], [data-testid="stMetric"] {animation:rise .5s ease both}
-.stButton button, [data-testid="stFormSubmitButton"] button {border-radius:10px; transition:transform .15s, box-shadow .15s}
-.stButton button:hover, [data-testid="stFormSubmitButton"] button:hover {transform:translateY(-2px); box-shadow:0 6px 18px rgba(56,189,248,.3)}
-[data-testid="stFormSubmitButton"] button {background:#0284c7; border-color:#0284c7; color:#fff}
-.verdict {display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:22px 26px; border-radius:16px; border:2px solid; animation:rise .5s ease both}
-.verdict.bad {border-color:#ef4444; background:rgba(239,68,68,.12)}
-.verdict.good {border-color:#22c55e; background:rgba(34,197,94,.12)}
-.verdict h2 {padding:0; margin:0} .verdict p {margin:6px 0 0}
-.score {text-align:center} .score b {font-size:2.8rem; display:block; line-height:1.1} .score span {font-size:.8rem; opacity:.75}
-.meter {position:relative; height:12px; margin-top:14px; border-radius:8px; background:rgba(128,128,128,.25)}
-.meter i, .bar i {display:block; height:100%; border-radius:8px; animation:grow .9s ease both}
-.meter i.bad {background:#ef4444} .meter i.good {background:#22c55e}
-.meter u {position:absolute; left:50%; top:-4px; width:2px; height:20px; background:currentColor}
-.scale {display:flex; justify-content:space-between; font-size:.8rem; opacity:.7; margin:6px 0 10px}
-.group {border:1px solid rgba(128,128,128,.28); border-radius:14px; padding:14px 18px; animation:rise .7s ease both}
-.group h4 {padding:0 0 8px}
+.block-container {max-width:1180px; padding-top:3.5rem}
+.head {border-bottom:3px solid #1f2328; padding-bottom:14px; margin-bottom:10px}
+.head h1 {font-size:2rem; padding:0; margin:0} .head p {margin:6px 0 0; color:#5c6168}
+[data-testid="stFormSubmitButton"] button {min-height:48px; font-size:1.05rem}
+.verdict {border:1px solid #dcdcd8; border-left:8px solid; border-radius:6px; padding:18px 22px}
+.verdict.bad {border-left-color:#c62828; background:#fdf3f2}
+.verdict.good {border-left-color:#2e7d32; background:#f3f8f3}
+.verdict h2 {padding:0; margin:0; font-size:1.5rem} .verdict p {margin:6px 0 0}
+.score {margin-top:14px} .score b {font-size:2.4rem} .score span {margin-left:10px; color:#5c6168}
+.meter {position:relative; height:10px; background:#e6e6e2; border-radius:2px}
+.meter i, .bar i {display:block; height:100%; border-radius:2px}
+.meter i.bad {background:#c62828} .meter i.good {background:#2e7d32}
+.meter u {position:absolute; left:50%; top:-5px; width:2px; height:20px; background:#1f2328}
+.scale {display:flex; justify-content:space-between; font-size:.8rem; color:#5c6168; margin-top:8px}
+.group h4 {padding:0 0 4px; font-size:1rem; border-bottom:1px solid #dcdcd8}
 .reason {margin:12px 0} .reason > div:first-child {display:flex; justify-content:space-between; gap:10px}
 .reason em {font-style:normal; font-weight:700}
-.bar {height:8px; margin-top:5px; border-radius:8px; background:rgba(128,128,128,.2)}
-.up .bar i {background:#ef4444} .down .bar i {background:#38bdf8}
-@keyframes grow {from {width:0}}
-@media (prefers-reduced-motion: reduce) {* {animation:none !important; transition:none !important}}
-</style>""", unsafe_allow_html=True)
-uri = base64.b64encode(BANNER.encode()).decode()
-st.markdown(f'<img class="banner" alt="Machine Failure Detection" src="data:image/svg+xml;base64,{uri}">',
+.bar {height:6px; margin-top:5px; background:#eeeeea}
+.up .bar i {background:#c62828} .down .bar i {background:#2e7d32}
+</style>
+<div class="head"><h1>Machine Failure Detection</h1>
+<p>Enter the machine's current sensor readings, then press <b>Check machine</b>.</p></div>""",
             unsafe_allow_html=True)
-steps = [("1. Enter readings", "Use the side panel, or load an example."),
-         ("2. Press Predict", "The model checks the machine."),
-         ("3. Read the result", "See the score and what affected it.")]
-guide = st.empty()
-guide.markdown('<div class="steps">' + "".join(f'<div class="step"><b>{t}</b>{d}</div>' for t, d in steps)
-            + '</div>', unsafe_allow_html=True)
 
 # (hard minimum, hard maximum, example)
 LIMITS = {"Air temperature [K]": (250, 350, 300.0), "Process temperature [K]": (250, 370, 310.0),
@@ -126,31 +88,29 @@ def fill(kind, values):
 for name, (_, _, example) in LIMITS.items():
     st.session_state.setdefault(name, str(example))
 
-with st.sidebar:
-    st.header(":material/sensors: Sensor readings")
+inputs, output = st.columns([2, 3], gap="large")
+
+with inputs:
+    st.subheader("Sensor readings")
+    st.caption("Want to try it first? Load an example.")
     for column, (label, args) in zip(st.columns(2), EXAMPLES.items()):
-        column.button(label.split()[0], on_click=fill, args=args, width="stretch",
-                      icon=":material/check_circle:" if label.startswith("Healthy") else ":material/warning:")
+        column.button(label, on_click=fill, args=args, width="stretch")
     with st.form("inputs"):
-        raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type")}
-        headings = {"Air temperature [K]": ":material/thermostat: Temperatures",
-                    "Rotational speed [rpm]": ":material/settings: Motion and wear"}
-        for name, (lo, hi, _) in LIMITS.items():
-            if name in headings:
-                st.markdown(f"**{headings[name]}**")
-            raw[name] = st.text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
-        submitted = st.form_submit_button("Predict", type="primary", width="stretch",
-                                          icon=":material/analytics:")
+        raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type",
+                                    help="L = low, M = medium, H = high")}
+        pair = None
+        for i, (name, (lo, hi, _)) in enumerate(LIMITS.items()):
+            if i % 2 == 0:
+                pair = st.columns(2)
+            raw[name] = pair[i % 2].text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
+        submitted = st.form_submit_button("Check machine", type="primary", width="stretch")
 
-result_tab, global_tab, about_tab = st.tabs(
-    [":material/speed: Prediction", ":material/bar_chart: What matters most", ":material/info: About the model"])
-
-if submitted:
-    guide.empty()
+with output:
+    result_tab, global_tab, about_tab = st.tabs(["Prediction", "What matters most", "About the model"])
 
 with result_tab:
     if not submitted:
-        st.info("No prediction yet. Press Predict in the side panel (top-left arrow on phones).")
+        st.info("No result yet. Fill in the readings and press Check machine.")
     else:
         row, errors = validate(raw)
         for message in errors:
@@ -158,27 +118,25 @@ with result_tab:
         if not errors:
             try:
                 with st.spinner("Analysing readings..."):
-                    time.sleep(0.6)
-                x = engineer(pd.DataFrame([row]))[FEATURES]
-                for c in FEATURES[1:]:
-                    lo, hi = train[c].min(), train[c].max()
-                    if not lo <= x[c].iloc[0] <= hi:
-                        st.warning(f"{c} = {x[c].iloc[0]:g} is outside the training range "
-                                   f"({lo:g} to {hi:g}). Treat the result as unreliable.")
-                z = prep.transform(x)
-                score = float(model.predict_proba(z)[0, 1])
-                values, base = shap_failure(model, z)
+                    x = engineer(pd.DataFrame([row]))[FEATURES]
+                    for c in FEATURES[1:]:
+                        lo, hi = train[c].min(), train[c].max()
+                        if not lo <= x[c].iloc[0] <= hi:
+                            st.warning(f"{c} = {x[c].iloc[0]:g} is outside the training range "
+                                       f"({lo:g} to {hi:g}). Treat the result as unreliable.")
+                    z = prep.transform(x)
+                    score = float(model.predict_proba(z)[0, 1])
+                    values, base = shap_failure(model, z)
                 effects = pd.Series(values[0], index=[k.split("__")[1] for k in prep.get_feature_names_out()])
                 effects = effects.groupby(lambda k: "Product type" if k.startswith("Type_") else k).sum()
                 effects = effects.reindex(effects.abs().sort_values(ascending=False).index)
-                failed = score > 0.5
                 kind, title, advice = (("bad", "Failure risk detected", "Suggested next step: inspect this machine before running it further.")
-                                       if failed else
+                                       if score > 0.5 else
                                        ("good", "No failure flagged", "This is not a guarantee: the model missed 27 of 71 failures in testing."))
-                st.markdown(f'<div class="verdict {kind}"><div><h2>{title}</h2><p>{advice}</p></div>'
-                            f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div></div>'
+                st.markdown(f'<div class="verdict {kind}"><h2>{title}</h2><p>{advice}</p>'
+                            f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div>'
                             f'<div class="meter"><i class="{kind}" style="width:{score * 100:.0f}%"></i><u></u></div>'
-                            '<div class="scale"><span>0</span><span>Failure above 0.50</span><span>1</span></div>',
+                            '<div class="scale"><span>0</span><span>Failure above 0.50</span><span>1</span></div></div>',
                             unsafe_allow_html=True)
 
                 shown = {c: f"{x[c].iloc[0]:g}" for c in NUM}
@@ -186,15 +144,13 @@ with result_tab:
                 shown["Mechanical Power Proxy"] = f'{x["Mechanical Power Proxy"].iloc[0]:,.0f}'
                 shown["Product type"] = row["Type"]
 
-
                 def reasons(items):
                     if items.empty:
-                        return '<p class="none">No notable factor.</p>'
+                        return '<p>No notable factor.</p>'
                     top = effects.abs().max()
                     return "".join(f'<div class="reason"><div><span>{"Mechanical load (torque × speed)" if k == "Mechanical Power Proxy" else k}</span><em>{shown[k]}</em></div>'
                                    f'<div class="bar"><i style="width:{abs(v) / top * 100:.0f}%"></i></div></div>'
                                    for k, v in items.items())
-
 
                 st.subheader("Why did the model decide this?")
                 left, right = st.columns(2)
@@ -204,7 +160,7 @@ with result_tab:
                                + '</div>', unsafe_allow_html=True)
                 st.caption("Longer bar means a stronger influence on this result. These show how the model decided, "
                            "not the proven cause of a fault.")
-                with st.expander("Technical details (SHAP values)", icon=":material/data_table:"):
+                with st.expander("Technical details (SHAP values)"):
                     st.write(f"Average score {base:.3f}, this input {score:.3f}.")
                     st.dataframe(effects.rename("SHAP effect").round(3), width="stretch")
             except Exception as e:
@@ -213,7 +169,7 @@ with result_tab:
 with global_tab:
     image = HERE.parent / "eval_xai/outputs/shap_global.png"
     if image.exists():
-        st.image(str(image), width=800)
+        st.image(str(image), width="stretch")
     else:
         st.info("Run evaluate_and_explain.py to generate the global plot.")
 
