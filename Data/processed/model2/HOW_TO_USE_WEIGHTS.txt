@@ -1,0 +1,1 @@
+Model 2: train one binary classifier per target. train_sample_weights is a 2D array with columns ordered TWF, HDF, PWF, OSF, RNF. For each target i, pass train_sample_weights[:, i] as sample_weight to that target classifier fit call. Use weights only with training data.

@@ -1,0 +1,19 @@
+{
+  "n_test": 2000,
+  "failures": 71,
+  "threshold": 0.5,
+  "accuracy": 0.9845,
+  "precision": 0.9166666666666666,
+  "recall": 0.6197183098591549,
+  "f1": 0.7394957983193278,
+  "roc_auc": 0.9440343460451669,
+  "pr_auc": 0.8482960747732775,
+  "brier": 0.010869855664557476,
+  "TN": 1925,
+  "FP": 4,
+  "FN": 27,
+  "TP": 44,
+  "always_healthy_accuracy": 0.9645,
+  "probability_type": "raw (uncalibrated) Random Forest vote average",
+  "sklearn": "1.10.0"
+}

@@ -1,0 +1,7 @@
+mode,test_failures,missed
+TWF,7,7
+HDF,25,5
+PWF,13,0
+OSF,21,9
+RNF,4,4
+Unknown Failure Reason,3,3

@@ -1,0 +1,3 @@
+Temperature Difference [K]: Process temperature minus air temperature; represents the temperature gap.
+Mechanical Power Proxy: Torque multiplied by rotational speed; represents a combined mechanical-load indicator.
+Both are calculated from input sensor columns only; no target is used.

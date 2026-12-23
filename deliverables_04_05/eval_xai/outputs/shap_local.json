@@ -1,0 +1,70 @@
+{
+  "missed_failure": {
+    "source_row": 4814,
+    "score": 0.5,
+    "inputs": {
+      "Type": "L",
+      "Air temperature [K]": 303.4,
+      "Process temperature [K]": 311.8,
+      "Rotational speed [rpm]": 1401.0,
+      "Torque [Nm]": 53.0,
+      "Tool wear [min]": 208.0,
+      "Temperature Difference [K]": 8.400000000000034,
+      "Mechanical Power Proxy": 74253.0
+    },
+    "modes": [
+      "OSF"
+    ],
+    "top_shap": {
+      "num__Tool wear [min]": 0.26623499019237357,
+      "num__Torque [Nm]": 0.11318000479458495,
+      "num__Mechanical Power Proxy": 0.07677011025594063,
+      "num__Rotational speed [rpm]": -0.04835767732106706
+    }
+  },
+  "caught_failure": {
+    "source_row": 9974,
+    "score": 0.99,
+    "inputs": {
+      "Type": "L",
+      "Air temperature [K]": 298.6,
+      "Process temperature [K]": 308.2,
+      "Rotational speed [rpm]": 1361.0,
+      "Torque [Nm]": 68.2,
+      "Tool wear [min]": 172.0,
+      "Temperature Difference [K]": 9.599999999999966,
+      "Mechanical Power Proxy": 92820.2
+    },
+    "modes": [
+      "PWF",
+      "OSF"
+    ],
+    "top_shap": {
+      "num__Mechanical Power Proxy": 0.6527795860138516,
+      "num__Torque [Nm]": 0.29534890794448226,
+      "num__Rotational speed [rpm]": 0.02111463416964673,
+      "num__Temperature Difference [K]": -0.006062832198608106
+    }
+  },
+  "healthy": {
+    "source_row": 3352,
+    "score": 0.0,
+    "inputs": {
+      "Type": "L",
+      "Air temperature [K]": 301.4,
+      "Process temperature [K]": 310.8,
+      "Rotational speed [rpm]": 1610.0,
+      "Torque [Nm]": 34.6,
+      "Tool wear [min]": 187.0,
+      "Temperature Difference [K]": 9.400000000000034,
+      "Mechanical Power Proxy": 55706.0
+    },
+    "modes": [],
+    "top_shap": {
+      "num__Torque [Nm]": -0.012425645040669021,
+      "num__Mechanical Power Proxy": -0.009711470888495609,
+      "num__Rotational speed [rpm]": -0.008222011058153131,
+      "num__Temperature Difference [K]": -0.003922474696243567
+    }
+  }
+}

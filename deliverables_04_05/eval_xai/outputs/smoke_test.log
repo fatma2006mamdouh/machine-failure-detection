@@ -1,0 +1,23 @@
+WARNING Trying to unpickle estimator ColumnTransformer from version 1.8.0 when using version 1.10.0.
+WARNING Trying to unpickle estimator OneHotEncoder from version 1.8.0 when using version 1.10.0.
+WARNING Trying to unpickle estimator StandardScaler from version 1.8.0 when using version 1.10.0.
+PASS npz keys ['X_test', 'X_train', 'feature_names', 'train_sample_weights', 'y_test', 'y_train']
+INFO X_train: (8000, 10) float64
+INFO X_test: (2000, 10) float64
+INFO y_train: (8000,) int64
+INFO y_test: (2000,) int64
+INFO train_sample_weights: (8000,) float64
+INFO feature_names: (10,) object
+PASS transformed names/order ['num__Air temperature [K]', 'num__Process temperature [K]', 'num__Rotational speed [rpm]', 'num__Torque [Nm]', 'num__Tool wear [min]', 'num__Temperature Difference [K]', 'num__Mechanical Power Proxy', 'cat__Type_H', 'cat__Type_L', 'cat__Type_M']
+PASS raw input names/order
+PASS model width
+PASS classes [0, 1]
+PASS rebuilt test split equals npz
+INFO dtype Type: str
+INFO dtype Air temperature [K]: float64
+INFO dtype Process temperature [K]: float64
+INFO dtype Rotational speed [rpm]: int64
+INFO dtype Torque [Nm]: float64
+INFO dtype Tool wear [min]: int64
+INFO dtype Temperature Difference [K]: float64
+INFO dtype Mechanical Power Proxy: float64

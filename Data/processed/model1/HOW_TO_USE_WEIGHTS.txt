@@ -1,0 +1,1 @@
+Model 1: load model1_data.npz and pass train_sample_weights to an estimator fit call, e.g. model.fit(X_train, y_train, sample_weight=train_sample_weights). Use weights only with the training split.

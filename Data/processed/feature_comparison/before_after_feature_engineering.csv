@@ -1,0 +1,5 @@
+Model,Feature Set,Accuracy,Macro F1,Positive-class F1,Per-label F1
+Model 1 - Binary failure,Baseline,0.9825,0.853209777906394,0.7154471544715447,
+Model 1 - Binary failure,With engineered features,0.986,0.885275053060288,0.7777777777777778,
+Model 2 - Failure type diagnosis,Baseline,,0.8241202296521445,,TWF: 0.889; HDF: 0.894; PWF: 0.933; OSF: 0.905; RNF: 0.500
+Model 2 - Failure type diagnosis,With engineered features,,0.8377276524644947,,TWF: 0.947; HDF: 0.978; PWF: 1.000; OSF: 0.978; RNF: 0.286
