@@ -78,8 +78,8 @@ for name, (_, _, example) in LIMITS.items():
 st.session_state.setdefault("Type", "M")
 st.session_state.setdefault("dark", False)
 
-# --- Top Navbar with Clean Crescent Moon / Sun Button ---
-nav_l, nav_m, nav_r = st.columns([3.0, 6.0, 1.0], vertical_alignment="center")
+# --- Top Navbar ---
+nav_l, nav_m, nav_r = st.columns([2.8, 6.2, 1.0], vertical_alignment="center")
 with nav_l:
     st.markdown(
         '<div class="brand">MACHINE FAILURE<span class="dot">.</span></div>',
@@ -88,80 +88,74 @@ with nav_l:
 with nav_m:
     st.markdown(
         '<div class="nav-pill">'
-        '<span>PREDICTIVE MAINTENANCE</span>'
-        '<span class="sep">·</span>'
-        '<span>AI4I 2020</span>'
-        '<span class="sep">·</span>'
-        '<span class="live-dot"></span><span>LIVE MODEL</span>'
+        '<a href="#home">Home</a>'
+        '<a href="#diagnose">Diagnose</a>'
+        '<a href="#results">Insights</a>'
+        '<span class="sep">|</span>'
+        '<span class="live-dot"></span><span class="live-txt">MODEL LIVE</span>'
         '</div>',
         unsafe_allow_html=True
     )
 with nav_r:
-    # Stylish icon-only circular button (Crescent Moon in Light Mode, Sun in Dark Mode)
     icon_label = "☀" if st.session_state["dark"] else "☾"
-    if st.button(icon_label, key="theme_btn", help="Switch light / dark mode"):
+    if st.button(icon_label, key="theme_btn", help="Toggle light / dark mode"):
         st.session_state["dark"] = not st.session_state["dark"]
         st.rerun()
 
 dark = st.session_state["dark"]
 
-# --- Editorial Design System ---
+# --- Strong Theme Variables (Exact Neuron Dark & Light Palettes) ---
 if dark:
-    palette = """
-        --bg: #111110;
-        --bg-elevated: #1a1917;
-        --bg-input: #141311;
-        --grid: rgba(255, 255, 255, 0.035);
-        --border: #2a2926;
-        --border-strong: #3d3b37;
-        --text: #f3f1eb;
-        --text-muted: #9e9b93;
-        --accent: #d95d39;
-        --accent-hover: #e56b48;
-        --good: #34d399;
-        --good-bg: rgba(16, 185, 129, 0.10);
-        --good-border: rgba(52, 211, 153, 0.35);
-        --bad: #f87171;
-        --bad-bg: rgba(239, 68, 68, 0.12);
-        --bad-border: rgba(248, 113, 113, 0.40);
-        --bar-up: #d95d39;
-        --bar-down: #6b8e78;
-        --track: #262522;
-        --cursor: #f3f1eb;
-        --cursor-ring: rgba(243, 241, 235, 0.45);
-    """
+    bg = "#0e0e0d"
+    bg_elevated = "#161614"
+    bg_input = "#121210"
+    grid = "rgba(255, 255, 255, 0.04)"
+    border = "#282724"
+    border_strong = "#3d3b36"
+    text = "#f2f0ea"
+    text_muted = "#9c9990"
+    accent = "#d95d39"
+    accent_hover = "#e56a46"
+    good = "#34d399"
+    good_bg = "rgba(16, 185, 129, 0.11)"
+    good_border = "rgba(52, 211, 153, 0.35)"
+    bad = "#f87171"
+    bad_bg = "rgba(239, 68, 68, 0.12)"
+    bad_border = "rgba(248, 113, 113, 0.38)"
+    bar_up = "#d95d39"
+    bar_down = "#6b8e78"
+    track = "#252420"
+    cursor_dot = "#f2f0ea"
+    cursor_ring = "rgba(217, 93, 57, 0.6)"
 else:
-    palette = """
-        --bg: #f4f2ec;
-        --bg-elevated: #fbfaf7;
-        --bg-input: #ffffff;
-        --grid: rgba(17, 17, 16, 0.045);
-        --border: #dedbd2;
-        --border-strong: #c8c4b8;
-        --text: #141413;
-        --text-muted: #66635b;
-        --accent: #c84b28;
-        --accent-hover: #b33f1f;
-        --good: #1f6f50;
-        --good-bg: #eef7f3;
-        --good-border: #b7dccb;
-        --bad: #b42318;
-        --bad-bg: #fdf1ef;
-        --bad-border: #f2c0ba;
-        --bar-up: #c84b28;
-        --bar-down: #2d5a4c;
-        --track: #e6e3da;
-        --cursor: #141413;
-        --cursor-ring: rgba(200, 75, 40, 0.45);
-    """
+    bg = "#f4f2ec"
+    bg_elevated = "#fbfaf7"
+    bg_input = "#ffffff"
+    grid = "rgba(17, 17, 16, 0.045)"
+    border = "#dedbd2"
+    border_strong = "#c7c3b7"
+    text = "#141413"
+    text_muted = "#66635b"
+    accent = "#c84b28"
+    accent_hover = "#b23e1e"
+    good = "#1f6f50"
+    good_bg = "#eef7f3"
+    good_border = "#b7dccb"
+    bad = "#b42318"
+    bad_bg = "#fdf1ef"
+    bad_border = "#f2c0ba"
+    bar_up = "#c84b28"
+    bar_down = "#2d5a4c"
+    track = "#e5e2d8"
+    cursor_dot = "#141413"
+    cursor_ring = "rgba(200, 75, 40, 0.45)"
 
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-:root {{ {palette} }}
-
 html {{ scroll-behavior: smooth; }}
 
+/* Hide default sidebar & footer */
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{
     display: none !important;
 }}
@@ -171,58 +165,80 @@ html {{ scroll-behavior: smooth; }}
     height: 0.4rem !important;
 }}
 
-.stApp {{
-    background-color: var(--bg);
-    background-image:
-        linear-gradient(to right, var(--grid) 1px, transparent 1px),
-        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-    background-size: 48px 48px;
-    color: var(--text);
-    font-family: 'Inter', -apple-system, sans-serif;
-    transition: background-color 0.35s ease, color 0.35s ease;
-}}
-.block-container {{
-    max-width: 1180px;
-    padding-top: 1.1rem;
-    padding-bottom: 4rem;
+/* Force Theme Background & Text on Root */
+html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+    background-color: {bg} !important;
+    color: {text} !important;
+    font-family: 'Inter', -apple-system, sans-serif !important;
 }}
 
-.stApp :is(h1, h2, h3, h4, p, label, span, li, summary, th, td) {{
-    color: var(--text);
+.stApp {{
+    background-image:
+        linear-gradient(to right, {grid} 1px, transparent 1px),
+        linear-gradient(to bottom, {grid} 1px, transparent 1px) !important;
+    background-size: 48px 48px !important;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}}
+
+.block-container {{
+    max-width: 1180px;
+    padding-top: 1.2rem;
+    padding-bottom: 4.5rem;
+}}
+
+/* Global Text Color Fix */
+.stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp p, .stApp label, .stApp li, .stApp summary,
+.stApp th, .stApp td {{
+    color: {text} !important;
+}}
+.stApp [data-testid="stCaptionContainer"] p {{
+    color: {text_muted} !important;
 }}
 
 /* Navbar */
 .brand {{
     font-family: 'Inter', sans-serif;
     font-weight: 800;
-    font-size: 1rem;
+    font-size: 0.98rem;
     letter-spacing: 0.14em;
-    color: var(--text);
+    color: {text};
 }}
-.brand .dot {{ color: var(--accent); }}
+.brand .dot {{ color: {accent}; }}
+
 .nav-pill {{
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 7px 18px;
+    gap: 18px;
+    padding: 8px 22px;
     border-radius: 999px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
+    background: {bg_elevated};
+    border: 1px solid {border};
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
 }}
-.nav-pill .sep {{ opacity: 0.4; }}
+.nav-pill a {{
+    color: {text_muted} !important;
+    text-decoration: none !important;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}}
+.nav-pill a:hover {{ color: {text} !important; }}
+.nav-pill .sep {{ color: {border_strong}; }}
 .live-dot {{
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--good);
+    background: {good};
     display: inline-block;
 }}
+.live-txt {{
+    color: {text_muted};
+    font-size: 0.7rem;
+}}
 
-/* Circular Moon / Sun theme button */
+/* Circular Moon / Sun Toggle */
 .st-key-theme_btn {{
     display: flex;
     justify-content: flex-end;
@@ -233,171 +249,235 @@ html {{ scroll-behavior: smooth; }}
     min-height: 40px !important;
     padding: 0 !important;
     border-radius: 50% !important;
-    background: var(--bg-elevated) !important;
-    border: 1px solid var(--border-strong) !important;
-    color: var(--text) !important;
-    font-size: 1.1rem !important;
+    background: {bg_elevated} !important;
+    border: 1px solid {border_strong} !important;
+    color: {text} !important;
+    font-size: 1.15rem !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, background-color 0.3s ease !important;
+    transition: transform 0.3s ease, border-color 0.25s ease !important;
 }}
 .st-key-theme_btn button:hover {{
-    border-color: var(--accent) !important;
-    color: var(--accent) !important;
-    transform: rotate(18deg) scale(1.06) !important;
+    border-color: {accent} !important;
+    color: {accent} !important;
+    transform: rotate(20deg) scale(1.06) !important;
 }}
 
-/* Hero Section */
+/* Home Hero Section (Dedicated Intro Page) */
 .hero {{
-    margin: 22px 0 32px 0;
-    padding: 40px 0 34px 0;
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
+    min-height: 72vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 0 48px 0;
+    border-top: 1px solid {border};
+    border-bottom: 1px solid {border};
+    margin: 22px 0 64px 0;
+}}
+.hero-top {{
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: {text_muted};
+    margin-bottom: 42px;
+}}
+.hero-grid {{
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    gap: 28px;
+    gap: 40px;
     flex-wrap: wrap;
 }}
-.hero-kicker {{
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 12px;
-}}
 .hero h1 {{
-    font-family: 'Inter', sans-serif;
-    font-size: 3.35rem;
-    font-weight: 700;
-    line-height: 1.01;
-    letter-spacing: -0.03em;
+    font-family: 'Inter', sans-serif !important;
+    font-size: 4.1rem !important;
+    font-weight: 700 !important;
+    line-height: 0.98 !important;
+    letter-spacing: -0.035em !important;
     margin: 0 !important;
     padding: 0 !important;
-    color: var(--text) !important;
+    color: {text} !important;
 }}
 .hero h1 em {{
     font-family: 'Instrument Serif', Georgia, serif;
     font-style: italic;
     font-weight: 400;
-    color: var(--accent);
+    color: {accent};
 }}
 .hero-right {{
-    max-width: 390px;
+    max-width: 410px;
 }}
 .hero-sub {{
-    font-size: 0.96rem;
-    line-height: 1.58;
-    color: var(--text-muted);
-    margin: 0 0 18px 0;
+    font-size: 1.02rem;
+    line-height: 1.62;
+    color: {text_muted} !important;
+    margin: 0 0 24px 0;
 }}
-.cta-link {{
+.hero-actions {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}}
+.cta-primary {{
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 11px 22px;
+    padding: 13px 26px;
     border-radius: 999px;
-    background: var(--accent);
+    background: {accent};
     color: #ffffff !important;
     text-decoration: none !important;
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 600;
     transition: transform 0.2s ease, background-color 0.2s ease;
 }}
-.cta-link:hover {{
-    background: var(--accent-hover);
+.cta-primary:hover {{
+    background: {accent_hover};
     transform: translateY(-2px);
 }}
-
-/* Form Card */
-[data-testid="stForm"] {{
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 24px 26px;
-    margin-bottom: 24px;
-    transition: background-color 0.35s ease, border-color 0.35s ease;
+.cta-ghost {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 22px;
+    border-radius: 999px;
+    border: 1px solid {border_strong};
+    background: {bg_elevated};
+    color: {text} !important;
+    text-decoration: none !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    transition: border-color 0.2s ease;
 }}
-.section-label {{
+.cta-ghost:hover {{
+    border-color: {accent};
+    color: {accent} !important;
+}}
+.hero-stats {{
+    display: flex;
+    gap: 36px;
+    flex-wrap: wrap;
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid {border};
+}}
+.stat-item b {{
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: {text};
+}}
+.stat-item span {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: {text_muted};
+}}
+
+/* Section Headers */
+.section-kicker {{
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.74rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--text-muted);
-    margin: 6px 0 12px 0;
+    color: {accent};
+    margin: 12px 0 6px 0;
 }}
-.stApp :is([data-testid="stTextInputRootElement"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="select"] > div) {{
-    background-color: var(--bg-input) !important;
-    color: var(--text) !important;
-    border: 1px solid var(--border-strong) !important;
+.section-title {{
+    font-family: 'Inter', sans-serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: {text};
+    margin: 0 0 18px 0;
+}}
+
+/* Form Card & Inputs */
+[data-testid="stForm"] {{
+    background: {bg_elevated} !important;
+    border: 1px solid {border} !important;
+    border-radius: 16px !important;
+    padding: 26px 28px !important;
+    margin-bottom: 28px !important;
+}}
+.stApp [data-testid="stTextInputRootElement"],
+.stApp [data-baseweb="input"],
+.stApp [data-baseweb="base-input"],
+.stApp [data-baseweb="select"] > div {{
+    background-color: {bg_input} !important;
+    color: {text} !important;
+    border: 1px solid {border_strong} !important;
     border-radius: 10px !important;
 }}
 .stApp input {{
-    color: var(--text) !important;
+    color: {text} !important;
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.92rem !important;
 }}
 [data-baseweb="popover"] ul, [role="listbox"], [role="option"] {{
-    background: var(--bg-elevated) !important;
-    color: var(--text) !important;
+    background: {bg_elevated} !important;
+    color: {text} !important;
 }}
 
 /* Buttons */
 .stApp .stButton button {{
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    color: var(--text);
-    border-radius: 999px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    font-weight: 500;
-    min-height: 38px;
-    padding: 0 18px;
-    transition: all 0.2s ease;
+    background: {bg_elevated} !important;
+    border: 1px solid {border_strong} !important;
+    color: {text} !important;
+    border-radius: 999px !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.78rem !important;
+    min-height: 38px !important;
+    transition: all 0.2s ease !important;
 }}
 .stApp .stButton button:hover {{
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: {accent} !important;
+    color: {accent} !important;
 }}
 .stApp [data-testid="stFormSubmitButton"] button {{
-    background: var(--accent) !important;
-    border: 1px solid var(--accent) !important;
+    background: {accent} !important;
+    border: 1px solid {accent} !important;
     color: #ffffff !important;
-    border-radius: 999px;
-    min-height: 44px;
-    font-family: 'Inter', sans-serif;
-    font-weight: 600;
-    transition: all 0.2s ease;
+    border-radius: 999px !important;
+    min-height: 46px !important;
+    font-family: 'Inter', sans-serif !important;
+    font-weight: 600 !important;
 }}
 .stApp [data-testid="stFormSubmitButton"] button:hover {{
-    background: var(--accent-hover) !important;
+    background: {accent_hover} !important;
     transform: translateY(-1px);
 }}
-.stApp [data-testid="stFormSubmitButton"] button :is(p, span, svg) {{
+.stApp [data-testid="stFormSubmitButton"] button p,
+.stApp [data-testid="stFormSubmitButton"] button span {{
     color: #ffffff !important;
 }}
 
 /* Tabs */
 .stApp [role="tablist"] {{
-    border-bottom: 1px solid var(--border);
-    gap: 16px;
-    margin-bottom: 18px;
+    border-bottom: 1px solid {border};
+    gap: 18px;
+    margin-bottom: 20px;
 }}
 .stApp [role="tab"] p {{
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.8rem;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.78rem !important;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted) !important;
+    color: {text_muted} !important;
 }}
 .stApp [role="tab"][aria-selected="true"] p {{
-    color: var(--text) !important;
-    font-weight: 700;
+    color: {text} !important;
+    font-weight: 700 !important;
 }}
 .stApp [role="tab"][aria-selected="true"] {{
-    border-bottom-color: var(--accent) !important;
+    border-bottom-color: {accent} !important;
 }}
 
 /* Verdict Banner */
@@ -413,8 +493,8 @@ html {{ scroll-behavior: smooth; }}
     margin-top: 16px;
     animation: rise 0.45s ease both;
 }}
-.verdict.good {{ background: var(--good-bg); border-color: var(--good-border); }}
-.verdict.bad {{ background: var(--bad-bg); border-color: var(--bad-border); }}
+.verdict.good {{ background: {good_bg}; border-color: {good_border}; }}
+.verdict.bad {{ background: {bad_bg}; border-color: {bad_border}; }}
 .verdict-kicker {{
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
@@ -423,22 +503,22 @@ html {{ scroll-behavior: smooth; }}
     text-transform: uppercase;
     margin-bottom: 6px;
 }}
-.verdict.good .verdict-kicker {{ color: var(--good); }}
-.verdict.bad .verdict-kicker {{ color: var(--bad); }}
+.verdict.good .verdict-kicker {{ color: {good}; }}
+.verdict.bad .verdict-kicker {{ color: {bad}; }}
 .verdict h2 {{
     font-family: 'Instrument Serif', Georgia, serif !important;
-    font-size: 2.2rem !important;
+    font-size: 2.3rem !important;
     font-weight: 400 !important;
     line-height: 1.05 !important;
     margin: 0 !important;
     padding: 0 !important;
 }}
-.verdict.good h2 {{ color: var(--good) !important; }}
-.verdict.bad h2 {{ color: var(--bad) !important; }}
+.verdict.good h2 {{ color: {good} !important; }}
+.verdict.bad h2 {{ color: {bad} !important; }}
 .verdict p {{
     margin: 8px 0 0 0 !important;
     font-size: 0.94rem;
-    color: var(--text-muted) !important;
+    color: {text_muted} !important;
 }}
 .score-box {{ text-align: right; min-width: 140px; }}
 .score-box b {{
@@ -448,14 +528,14 @@ html {{ scroll-behavior: smooth; }}
     line-height: 1;
     display: block;
 }}
-.verdict.good .score-box b {{ color: var(--good); }}
-.verdict.bad .score-box b {{ color: var(--bad); }}
+.verdict.good .score-box b {{ color: {good}; }}
+.verdict.bad .score-box b {{ color: {bad}; }}
 .score-box span {{
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.7rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: {text_muted};
 }}
 
 /* Meter */
@@ -464,7 +544,7 @@ html {{ scroll-behavior: smooth; }}
     position: relative;
     height: 10px;
     border-radius: 999px;
-    background: var(--track);
+    background: {track};
 }}
 .meter i {{
     display: block;
@@ -472,29 +552,29 @@ html {{ scroll-behavior: smooth; }}
     border-radius: 999px;
     animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }}
-.meter i.bad {{ background: var(--bad); }}
-.meter i.good {{ background: var(--good); }}
+.meter i.bad {{ background: {bad}; }}
+.meter i.good {{ background: {good}; }}
 .meter u {{
     position: absolute;
     left: 50%;
     top: -5px;
     width: 2px;
     height: 20px;
-    background: var(--text);
+    background: {text};
 }}
 .scale {{
     display: flex;
     justify-content: space-between;
     font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
-    color: var(--text-muted);
+    color: {text_muted};
     margin-top: 8px;
 }}
 
 /* SHAP Cards */
 .group {{
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
+    background: {bg_elevated};
+    border: 1px solid {border};
     border-radius: 14px;
     padding: 20px 22px;
     height: 100%;
@@ -508,10 +588,10 @@ html {{ scroll-behavior: smooth; }}
     letter-spacing: 0.08em;
     padding: 0 0 12px 0 !important;
     margin: 0 !important;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid {border};
 }}
-.group.up h4 {{ color: var(--bar-up) !important; }}
-.group.down h4 {{ color: var(--bar-down) !important; }}
+.group.up h4 {{ color: {bar_up} !important; }}
+.group.down h4 {{ color: {bar_down} !important; }}
 .reason {{ margin: 14px 0; }}
 .reason > div:first-child {{
     display: flex;
@@ -528,7 +608,7 @@ html {{ scroll-behavior: smooth; }}
     height: 6px;
     margin-top: 6px;
     border-radius: 999px;
-    background: var(--track);
+    background: {track};
     overflow: hidden;
 }}
 .bar i {{
@@ -537,22 +617,22 @@ html {{ scroll-behavior: smooth; }}
     border-radius: 999px;
     animation: grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }}
-.up .bar i {{ background: var(--bar-up); }}
-.down .bar i {{ background: var(--bar-down); }}
+.up .bar i {{ background: {bar_up}; }}
+.down .bar i {{ background: {bar_down}; }}
 
-/* Metrics & Panels */
+/* Metrics & Containers */
 [data-testid="stMetric"] {{
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
+    background: {bg_elevated} !important;
+    border: 1px solid {border} !important;
+    border-radius: 12px !important;
+    padding: 14px 16px !important;
 }}
 [data-testid="stMetricLabel"] p {{
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.72rem !important;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--text-muted) !important;
+    color: {text_muted} !important;
 }}
 [data-testid="stMetricValue"] {{
     font-family: 'JetBrains Mono', monospace !important;
@@ -560,41 +640,41 @@ html {{ scroll-behavior: smooth; }}
     font-weight: 600 !important;
 }}
 .st-key-plot, .st-key-about, [data-testid="stExpander"] details {{
-    background: var(--bg-elevated) !important;
-    border: 1px solid var(--border) !important;
+    background: {bg_elevated} !important;
+    border: 1px solid {border} !important;
     border-radius: 16px !important;
     padding: 22px !important;
 }}
 .st-key-plot img {{ border-radius: 10px; }}
 
-/* Custom Smooth Cursor (Desktop) */
+/* Custom Smooth Cursor */
 @media (pointer: fine) {{
     #neuron-dot {{
         position: fixed;
         top: 0; left: 0;
         width: 7px; height: 7px;
         border-radius: 50%;
-        background: var(--cursor);
+        background: {cursor_dot};
         pointer-events: none;
         z-index: 999999;
         transform: translate(-50%, -50%);
-        transition: opacity 0.25s ease;
+        transition: opacity 0.2s ease, background-color 0.3s ease;
     }}
     #neuron-ring {{
         position: fixed;
         top: 0; left: 0;
         width: 34px; height: 34px;
         border-radius: 50%;
-        border: 1.5px solid var(--cursor-ring);
+        border: 1.5px solid {cursor_ring};
         pointer-events: none;
         z-index: 999998;
         transform: translate(-50%, -50%);
-        transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, opacity 0.25s ease;
+        transition: width 0.22s ease, height 0.22s ease, border-color 0.22s ease, opacity 0.2s ease;
     }}
     #neuron-ring.hovering {{
         width: 52px;
         height: 52px;
-        border-color: var(--accent);
+        border-color: {accent};
     }}
 }}
 
@@ -602,7 +682,7 @@ html {{ scroll-behavior: smooth; }}
 @keyframes grow {{ from {{ width: 0; }} }}
 </style>""", unsafe_allow_html=True)
 
-# --- Smooth Trailing Cursor Script (Injected into Parent Document) ---
+# --- Smooth Trailing Cursor Script ---
 components.html(
     """
     <script>
@@ -664,23 +744,39 @@ components.html(
     width=0
 )
 
-# --- Hero Header ---
+# --- 1. Dedicated Home Page / Hero Section ---
 st.markdown(
-    '<div class="hero">'
+    '<section id="home" class="hero">'
+    '<div class="hero-top">'
+    '<span>(PREDICTIVE MAINTENANCE PLATFORM)</span>'
+    '<span>AI4I 2020 · RANDOM FOREST · SHAP</span>'
+    '</div>'
+    '<div class="hero-grid">'
     '<div>'
-    '<div class="hero-kicker">(PREDICTIVE MAINTENANCE) · RANDOM FOREST + SHAP</div>'
-    '<h1>Machine Failure<br><em>Detection.</em></h1>'
+    '<h1>Machine Failure,<br><em>made visible.</em></h1>'
     '</div>'
     '<div class="hero-right">'
-    '<p class="hero-sub">Check a machine from its sensor readings, evaluate the risk score, and inspect the exact features driving the prediction.</p>'
-    '<a class="cta-link" href="#sensor-input">Enter sensor readings ↓</a>'
+    '<p class="hero-sub">An interactive diagnostic system for industrial machinery. '
+    'Feed in live sensor readings to detect failure risk before breakdown and understand exactly which physical factors drove the model’s decision.</p>'
+    '<div class="hero-actions">'
+    '<a class="cta-primary" href="#diagnose">Explore &amp; Predict ↓</a>'
+    '<a class="cta-ghost" href="#results">View insights</a>'
     '</div>'
-    '</div>',
+    '</div>'
+    '</div>'
+    '<div class="hero-stats">'
+    '<div class="stat-item"><b>0.94</b><span>ROC-AUC Score</span></div>'
+    '<div class="stat-item"><b>0.92</b><span>Precision</span></div>'
+    '<div class="stat-item"><b>2,000</b><span>Test Samples</span></div>'
+    '<div class="stat-item"><b>6</b><span>Sensor Features</span></div>'
+    '</div>'
+    '</section>',
     unsafe_allow_html=True
 )
 
-# --- Input Section (Original Field Names Preserved) ---
-st.markdown('<div id="sensor-input" class="section-label">01 / SENSOR READINGS</div>', unsafe_allow_html=True)
+# --- 2. Input Section (Original Field Names Preserved) ---
+st.markdown('<div id="diagnose" class="section-kicker">01 / DIAGNOSTIC CONSOLE</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-title">Enter sensor readings</div>', unsafe_allow_html=True)
 
 preset_l, preset_r, preset_sp = st.columns([1.6, 1.6, 6.8])
 with preset_l:
@@ -708,7 +804,9 @@ with st.form("inputs"):
 if submitted:
     st.session_state["last"] = dict(raw)
 
-# --- Tabs ---
+# --- 3. Results & Insights Section ---
+st.markdown('<div id="results" style="height:24px;"></div>', unsafe_allow_html=True)
+
 result_tab, global_tab, about_tab = st.tabs([
     "01 · Prediction",
     "02 · What matters most",
@@ -778,7 +876,7 @@ with result_tab:
 
                 def reasons(items):
                     if items.empty:
-                        return '<p style="color:var(--text-muted); margin-top:12px;">No notable factor.</p>'
+                        return f'<p style="color:{text_muted}; margin-top:12px;">No notable factor.</p>'
                     top = effects.abs().max()
                     return "".join(
                         f'<div class="reason">'
