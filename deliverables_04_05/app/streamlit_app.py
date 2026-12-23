@@ -1,4 +1,3 @@
-import base64
 import math
 import sys
 from pathlib import Path
@@ -9,61 +8,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "eval_xai"))
 
 st.set_page_config(
-    page_title="Machine Failure Detection",
+    page_title="FAULTLINE · Machine Failure Detection",
     page_icon=":material/precision_manufacturing:",
     layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-# Light theme base inside Streamlit config
-THEME = {
-    "base": "light",
-    "primaryColor": "#2563eb",
-    "backgroundColor": "#f8fafc",
-    "secondaryBackgroundColor": "#ffffff",
-    "textColor": "#0f172a"
-}
-if any(st.get_option(f"theme.{k}") != v for k, v in THEME.items()):
-    for key, value in THEME.items():
-        st._config.set_option(f"theme.{key}", value)
-    st.rerun()
-
-
-def gear(x, y, r, color, seconds, direction):
-    teeth = "".join(
-        f'<rect x="-7" y="{-r - 12}" width="14" height="16" rx="3" transform="rotate({a})"/>'
-        for a in range(0, 360, 36)
-    )
-    return (
-        f'<g transform="translate({x} {y})" fill="{color}" opacity="0.9"><g>{teeth}<circle r="{r}"/>'
-        f'<circle r="{r * 0.42}" fill="#0f172a"/><animateTransform attributeName="transform" type="rotate" '
-        f'from="0" to="{360 * direction}" dur="{seconds}s" repeatCount="indefinite"/></g></g>'
-    )
-
-
-BANNER = (
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200" font-family="Segoe UI, system-ui, -apple-system, sans-serif">'
-    '<defs>'
-    '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
-    '<stop offset="0%" stop-color="#0f172a"/>'
-    '<stop offset="55%" stop-color="#1e3a8a"/>'
-    '<stop offset="100%" stop-color="#1d4ed8"/>'
-    '</linearGradient>'
-    '<linearGradient id="line" x1="0" y1="0" x2="1" y2="0">'
-    '<stop offset="0%" stop-color="#60a5fa" stop-opacity="0.2"/>'
-    '<stop offset="50%" stop-color="#93c5fd" stop-opacity="0.9"/>'
-    '<stop offset="100%" stop-color="#38bdf8" stop-opacity="0.1"/>'
-    '</linearGradient>'
-    '</defs>'
-    '<rect width="1200" height="200" rx="16" fill="url(#bg)"/>'
-    + gear(990, 92, 54, "#60a5fa", 18, 1)
-    + gear(1088, 142, 34, "#e2e8f0", 12, -1)
-    + '<rect x="48" y="34" width="136" height="24" rx="12" fill="rgba(59,130,246,0.28)" stroke="rgba(147,197,253,0.4)"/>'
-    '<text x="116" y="50" text-anchor="middle" font-size="11" font-weight="600" letter-spacing="1" fill="#bfdbfe">LIVE DIAGNOSTICS</text>'
-    '<text x="48" y="102" font-size="40" font-weight="800" fill="#ffffff" letter-spacing="-0.5">Machine Failure Detection</text>'
-    '<text x="48" y="136" font-size="18" fill="#cbd5e1">Real-time predictive maintenance &amp; SHAP explainability</text>'
-    '<path d="M48 168 H290 l14-20 16 36 14-26 10 10 H820" fill="none" stroke="url(#line)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'
-    '</svg>'
+    initial_sidebar_state="collapsed"
 )
 
 # --- Constants & Model Loading ---
@@ -87,7 +35,7 @@ try:
 
     model, prep, train = resources()
 except Exception as e:
-    st.error(f"The app could not load the model files. Check the deployment. ({type(e).__name__}: {e})")
+    st.error(f"Could not load model files. ({type(e).__name__}: {e})")
     st.stop()
 
 
@@ -113,8 +61,8 @@ def validate(raw):
 
 
 EXAMPLES = {
-    "Healthy example": ("M", [300.0, 310.0, 1500, 40.0, 100]),
-    "Failure example": ("L", [300.0, 310.0, 1300, 70.0, 220])
+    "Healthy": ("M", [300.0, 310.0, 1500, 40.0, 100]),
+    "Failure": ("L", [300.0, 310.0, 1300, 70.0, 220])
 }
 
 
@@ -126,248 +74,278 @@ def fill(kind, values):
 
 for name, (_, _, example) in LIMITS.items():
     st.session_state.setdefault(name, str(example))
+st.session_state.setdefault("Type", "M")
+st.session_state.setdefault("dark", False)
 
-# --- Sidebar ---
-with st.sidebar:
-    dark = st.toggle(":material/dark_mode: Dark mode", key="dark")
-    st.markdown("---")
-    st.header(":material/sensors: Sensor readings")
-    st.caption("Load a quick preset or enter custom values:")
-    for column, (label, args) in zip(st.columns(2), EXAMPLES.items()):
-        column.button(
-            label.split()[0],
-            on_click=fill,
-            args=args,
-            use_container_width=True,
-            icon=":material/check_circle:" if label.startswith("Healthy") else ":material/warning:"
-        )
-    with st.form("inputs", border=False):
-        raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type")}
-        headings = {
-            "Air temperature [K]": ":material/thermostat: Temperatures",
-            "Rotational speed [rpm]": ":material/settings: Motion and wear"
-        }
-        for i, (name, (lo, hi, _)) in enumerate(LIMITS.items()):
-            if name in headings:
-                st.markdown(f"<div class='side-group'>{headings[name]}</div>", unsafe_allow_html=True)
-            raw[name] = st.container(key=f"field{i}").text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
-        st.markdown("<div style='height:8px'></div>", unsafe_allow_html=True)
-        submitted = st.form_submit_button(
-            "Run Prediction",
-            type="primary",
-            use_container_width=True,
-            icon=":material/analytics:"
-        )
+# --- Top Navbar (No Sidebar!) ---
+nav_l, nav_m, nav_r = st.columns([2.2, 5.8, 2.0], vertical_alignment="center")
+with nav_l:
+    st.markdown(
+        '<div class="brand">FAULTLINE<span class="dot">.</span></div>',
+        unsafe_allow_html=True
+    )
+with nav_m:
+    st.markdown(
+        '<div class="nav-pill">'
+        '<span>LIVE DIAGNOSTICS</span>'
+        '<span class="sep">·</span>'
+        '<span>AI4I 2020</span>'
+        '<span class="sep">·</span>'
+        '<span class="live-dot"></span><span>MODEL READY</span>'
+        '</div>',
+        unsafe_allow_html=True
+    )
+with nav_r:
+    dark = st.toggle(
+        "Dark mode",
+        key="dark",
+        label_visibility="visible"
+    )
 
-# --- Unified Theme & CSS System ---
+# --- Editorial Design System (Light & Dark matching Neuron aesthetic) ---
 if dark:
     palette = """
-        --bg-app: #0b1120;
-        --bg-sidebar: #0f172a;
-        --bg-card: #111827;
-        --bg-input: #0b1120;
-        --border: #1e293b;
-        --border-strong: #334155;
-        --text-main: #f1f5f9;
-        --text-muted: #94a3b8;
-        --accent: #3b82f6;
-        --accent-soft: #1e3a8a;
-        --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-        --track: #1e293b;
-        --marker: #f8fafc;
-        /* Verdict Good */
-        --good-bg: rgba(16, 185, 129, 0.12);
-        --good-border: rgba(16, 185, 129, 0.4);
-        --good-accent: #10b981;
-        --good-text: #a7f3d0;
-        --good-title: #34d399;
-        /* Verdict Bad */
-        --bad-bg: rgba(239, 68, 68, 0.14);
-        --bad-border: rgba(239, 68, 68, 0.45);
-        --bad-accent: #ef4444;
-        --bad-text: #fecaca;
-        --bad-title: #f87171;
-        /* Bars */
-        --bar-up: #ef4444;
-        --bar-down: #3b82f6;
+        --bg: #111110;
+        --bg-elevated: #1a1917;
+        --bg-input: #141311;
+        --grid: rgba(255, 255, 255, 0.035);
+        --border: #2a2926;
+        --border-strong: #3d3b37;
+        --text: #f3f1eb;
+        --text-muted: #9e9b93;
+        --accent: #d95d39;
+        --accent-hover: #e56b48;
+        --good: #34d399;
+        --good-bg: rgba(16, 185, 129, 0.10);
+        --good-border: rgba(52, 211, 153, 0.35);
+        --bad: #f87171;
+        --bad-bg: rgba(239, 68, 68, 0.12);
+        --bad-border: rgba(248, 113, 113, 0.40);
+        --bar-up: #d95d39;
+        --bar-down: #6b8e78;
+        --track: #262522;
     """
 else:
     palette = """
-        --bg-app: #f4f7fb;
-        --bg-sidebar: #ffffff;
-        --bg-card: #ffffff;
-        --bg-input: #f8fafc;
-        --border: #e2e8f0;
-        --border-strong: #cbd5e1;
-        --text-main: #0f172a;
-        --text-muted: #64748b;
-        --accent: #2563eb;
-        --accent-soft: #eff6ff;
-        --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-        --track: #e2e8f0;
-        --marker: #0f172a;
-        /* Verdict Good */
-        --good-bg: #ecfdf5;
-        --good-border: #a7f3d0;
-        --good-accent: #059669;
-        --good-text: #065f46;
-        --good-title: #047857;
-        /* Verdict Bad */
-        --bad-bg: #fef2f2;
-        --bad-border: #fecaca;
-        --bad-accent: #dc2626;
-        --bad-text: #991b1b;
-        --bad-title: #b91c1c;
-        /* Bars */
-        --bar-up: #dc2626;
-        --bar-down: #2563eb;
+        --bg: #f4f2ec;
+        --bg-elevated: #fbfaf7;
+        --bg-input: #ffffff;
+        --grid: rgba(17, 17, 16, 0.045);
+        --border: #dedbd2;
+        --border-strong: #c8c4b8;
+        --text: #141413;
+        --text-muted: #66635b;
+        --accent: #c84b28;
+        --accent-hover: #b33f1f;
+        --good: #1f6f50;
+        --good-bg: #eef7f3;
+        --good-border: #b7dccb;
+        --bad: #b42318;
+        --bad-bg: #fdf1ef;
+        --bad-border: #f2c0ba;
+        --bar-up: #c84b28;
+        --bar-down: #2d5a4c;
+        --track: #e6e3da;
     """
 
 st.markdown(f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 :root {{ {palette} }}
 
-.stApp, [data-testid="stHeader"] {{
-    background: var(--bg-app);
-    color: var(--text-main);
+/* Hide default Streamlit sidebar & chrome */
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{
+    display: none !important;
+}}
+#MainMenu, footer {{ visibility: hidden; }}
+[data-testid="stHeader"] {{
+    background: transparent !important;
+    height: 0.5rem !important;
+}}
+
+/* Global editorial background with subtle grid */
+.stApp {{
+    background-color: var(--bg);
+    background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
     transition: background-color 0.25s ease, color 0.25s ease;
 }}
 .block-container {{
-    max-width: 1200px;
-    padding-top: 2.5rem;
-    padding-bottom: 3rem;
+    max-width: 1180px;
+    padding-top: 1.2rem;
+    padding-bottom: 4rem;
 }}
 
-/* Typography overrides */
-.stApp :is(h1, h2, h3, h4, p, label, li, summary, th, td, [data-testid="stMetricValue"], [data-testid="stMetricLabel"]) {{
-    color: var(--text-main) !important;
+/* Typography */
+.stApp :is(h1, h2, h3, h4, p, label, span, li, summary, th, td) {{
+    color: var(--text);
 }}
-.stApp [data-testid="stCaptionContainer"] p, .side-cap {{
-    color: var(--text-muted) !important;
+.brand {{
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 0.14em;
+    color: var(--text);
 }}
-[data-testid="stHeader"] :is(button, a, svg),
-[data-testid="stSidebar"] svg,
-[data-testid="stExpander"] svg {{
-    color: var(--text-main);
-}}
-
-/* Sidebar */
-[data-testid="stSidebar"] {{
-    background: var(--bg-sidebar);
-    border-right: 1px solid var(--border);
-}}
-.side-group {{
-    font-size: 0.85rem;
-    font-weight: 700;
+.brand .dot {{
     color: var(--accent);
-    margin: 14px 0 6px 0;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border);
+}}
+.nav-pill {{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+}}
+.nav-pill .sep {{ opacity: 0.4; }}
+.live-dot {{
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--good);
+    display: inline-block;
 }}
 
-/* Inputs & Buttons */
+/* Hero Section */
+.hero {{
+    margin: 22px 0 28px 0;
+    padding: 32px 0 24px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    flex-wrap: wrap;
+}}
+.hero-kicker {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}}
+.hero h1 {{
+    font-family: 'Inter', sans-serif;
+    font-size: 3.1rem;
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: var(--text) !important;
+}}
+.hero h1 em {{
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+}}
+.hero-sub {{
+    max-width: 380px;
+    font-size: 0.96rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    margin: 0;
+}}
+
+/* Inputs & Form Card */
+[data-testid="stForm"] {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 24px;
+}}
 .stApp :is([data-testid="stTextInputRootElement"], [data-baseweb="input"], [data-baseweb="base-input"], [data-baseweb="select"] > div) {{
     background-color: var(--bg-input) !important;
-    color: var(--text-main) !important;
-    border-color: var(--border-strong) !important;
-    border-radius: 8px !important;
+    color: var(--text) !important;
+    border: 1px solid var(--border-strong) !important;
+    border-radius: 10px !important;
 }}
 .stApp input {{
-    color: var(--text-main) !important;
+    color: var(--text) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.92rem !important;
 }}
 [data-baseweb="popover"] ul, [role="listbox"], [role="option"] {{
-    background: var(--bg-card) !important;
-    color: var(--text-main) !important;
+    background: var(--bg-elevated) !important;
+    color: var(--text) !important;
 }}
+
+/* Buttons */
 .stApp .stButton button {{
-    background: var(--bg-card);
+    background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
-    color: var(--text-main);
-    border-radius: 8px;
-    min-height: 40px;
-    font-weight: 600;
-    transition: all 0.2s ease;
+    color: var(--text);
+    border-radius: 999px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 500;
+    min-height: 38px;
+    padding: 0 18px;
+    transition: all 0.18s ease;
 }}
 .stApp .stButton button:hover {{
     border-color: var(--accent);
     color: var(--accent);
-    transform: translateY(-1px);
 }}
 .stApp [data-testid="stFormSubmitButton"] button {{
-    background: #2563eb !important;
-    border-color: #2563eb !important;
+    background: var(--accent) !important;
+    border: 1px solid var(--accent) !important;
     color: #ffffff !important;
-    border-radius: 10px;
-    min-height: 46px;
-    font-weight: 700;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
-    transition: all 0.2s ease;
+    border-radius: 999px;
+    min-height: 44px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: all 0.18s ease;
 }}
 .stApp [data-testid="stFormSubmitButton"] button:hover {{
-    background: #1d4ed8 !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.38);
+    background: var(--accent-hover) !important;
+    transform: translateY(-1px);
 }}
 .stApp [data-testid="stFormSubmitButton"] button :is(p, span, svg) {{
     color: #ffffff !important;
 }}
 
+/* Toggle */
+[data-testid="stToggle"] label p {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted) !important;
+}}
+
 /* Tabs */
 .stApp [role="tablist"] {{
     border-bottom: 1px solid var(--border);
-    gap: 8px;
-}}
-.stApp [role="tab"][aria-selected="true"] p {{
-    color: var(--accent) !important;
-    font-weight: 700;
-}}
-
-/* Banner */
-.banner {{
-    width: 100%;
-    border-radius: 16px;
-    box-shadow: var(--shadow);
+    gap: 16px;
     margin-bottom: 18px;
 }}
-
-/* Stepper Cards */
-.steps {{
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin: 8px 0 22px 0;
+.stApp [role="tab"] p {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted) !important;
 }}
-.step {{
-    flex: 1;
-    min-width: 210px;
-    padding: 16px 20px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-top: 3px solid var(--accent);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
-    font-size: 0.92rem;
-    color: var(--text-muted);
-    animation: rise 0.45s ease both;
+.stApp [role="tab"][aria-selected="true"] p {{
+    color: var(--text) !important;
+    font-weight: 700;
 }}
-.step b {{
-    display: block;
-    color: var(--text-main);
-    font-size: 1rem;
-    margin-bottom: 4px;
-}}
-
-/* Metrics */
-[data-testid="stMetric"] {{
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 16px;
-    box-shadow: var(--shadow);
-    animation: rise 0.45s ease both;
-}}
-[data-testid="stMetricValue"] {{
-    font-size: 1.55rem !important;
-    font-weight: 700 !important;
+.stApp [role="tab"][aria-selected="true"] {{
+    border-bottom-color: var(--accent) !important;
 }}
 
 /* Verdict Banner */
@@ -375,97 +353,77 @@ st.markdown(f"""<style>
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
+    gap: 24px;
     flex-wrap: wrap;
-    padding: 24px 28px;
-    margin-top: 16px;
+    padding: 26px 30px;
     border-radius: 16px;
     border: 1px solid;
-    border-left-width: 8px;
-    box-shadow: var(--shadow);
-    animation: rise 0.5s ease both;
+    margin-top: 16px;
+    animation: rise 0.45s ease both;
 }}
 .verdict.good {{
     background: var(--good-bg);
     border-color: var(--good-border);
-    border-left-color: var(--good-accent);
 }}
 .verdict.bad {{
     background: var(--bad-bg);
     border-color: var(--bad-border);
-    border-left-color: var(--bad-accent);
 }}
-.verdict-left {{
-    flex: 1;
-    min-width: 240px;
-}}
-.badge {{
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
+.verdict-kicker {{
+    font-family: 'JetBrains Mono', monospace;
     font-size: 0.72rem;
-    font-weight: 800;
-    letter-spacing: 0.8px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }}
-.verdict.good .badge {{ background: var(--good-accent); color: #fff; }}
-.verdict.bad .badge {{ background: var(--bad-accent); color: #fff; }}
-
+.verdict.good .verdict-kicker {{ color: var(--good); }}
+.verdict.bad .verdict-kicker {{ color: var(--bad); }}
 .verdict h2 {{
-    padding: 0 !important;
+    font-family: 'Instrument Serif', Georgia, serif !important;
+    font-size: 2.2rem !important;
+    font-weight: 400 !important;
+    line-height: 1.05 !important;
     margin: 0 !important;
-    font-size: 1.65rem !important;
-    font-weight: 800 !important;
+    padding: 0 !important;
 }}
-.verdict.good h2 {{ color: var(--good-title) !important; }}
-.verdict.bad h2 {{ color: var(--bad-title) !important; }}
+.verdict.good h2 {{ color: var(--good) !important; }}
+.verdict.bad h2 {{ color: var(--bad) !important; }}
 .verdict p {{
-    margin: 6px 0 0 0 !important;
-    font-size: 0.96rem;
+    margin: 8px 0 0 0 !important;
+    font-size: 0.94rem;
+    color: var(--text-muted) !important;
 }}
-.verdict.good p {{ color: var(--good-text) !important; }}
-.verdict.bad p {{ color: var(--bad-text) !important; }}
-
-.score {{
-    text-align: center;
-    padding: 12px 20px;
-    border-radius: 12px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+.score-box {{
+    text-align: right;
     min-width: 140px;
 }}
-.score b {{
-    font-size: 2.5rem;
-    display: block;
-    line-height: 1.05;
-    font-weight: 800;
-}}
-.verdict.good .score b {{ color: var(--good-title); }}
-.verdict.bad .score b {{ color: var(--bad-title); }}
-.score span {{
-    font-size: 0.72rem;
-    color: var(--text-muted);
+.score-box b {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 2.9rem;
     font-weight: 600;
+    line-height: 1;
+    display: block;
+}}
+.verdict.good .score-box b {{ color: var(--good); }}
+.verdict.bad .score-box b {{ color: var(--bad); }}
+.score-box span {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    color: var(--text-muted);
 }}
 
-/* Gauge Meter */
+/* Meter */
 .meter-wrap {{
-    margin: 18px 0 24px 0;
-    padding: 14px 18px;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    box-shadow: var(--shadow);
+    margin: 14px 0 26px 0;
 }}
 .meter {{
     position: relative;
-    height: 12px;
+    height: 10px;
     border-radius: 999px;
     background: var(--track);
-    overflow: visible;
 }}
 .meter i {{
     display: block;
@@ -473,62 +431,60 @@ st.markdown(f"""<style>
     border-radius: 999px;
     animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
 }}
-.meter i.bad {{ background: linear-gradient(90deg, #f87171, #dc2626); }}
-.meter i.good {{ background: linear-gradient(90deg, #34d399, #059669); }}
+.meter i.bad {{ background: var(--bad); }}
+.meter i.good {{ background: var(--good); }}
 .meter u {{
     position: absolute;
     left: 50%;
-    top: -4px;
-    width: 2.5px;
+    top: -5px;
+    width: 2px;
     height: 20px;
-    background: var(--marker);
-    border-radius: 2px;
+    background: var(--text);
 }}
 .scale {{
     display: flex;
     justify-content: space-between;
-    font-size: 0.78rem;
-    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
     color: var(--text-muted);
     margin-top: 8px;
 }}
 
 /* SHAP Factor Cards */
 .group {{
-    background: var(--bg-card);
+    background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 18px 20px;
-    box-shadow: var(--shadow);
-    min-height: 100%;
-    animation: rise 0.5s ease both;
+    padding: 20px 22px;
+    height: 100%;
+    animation: rise 0.45s ease both;
 }}
-.group.up {{ border-top: 4px solid var(--bar-up); }}
-.group.down {{ border-top: 4px solid var(--bar-down); }}
 .group h4 {{
-    padding: 0 0 10px 0 !important;
-    margin: 0 !important;
-    font-size: 1rem !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.78rem !important;
     font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0 0 12px 0 !important;
+    margin: 0 !important;
     border-bottom: 1px solid var(--border);
 }}
-.reason {{
-    margin: 14px 0;
-}}
+.group.up h4 {{ color: var(--bar-up) !important; }}
+.group.down h4 {{ color: var(--bar-down) !important; }}
+.reason {{ margin: 14px 0; }}
 .reason > div:first-child {{
     display: flex;
     justify-content: space-between;
     gap: 10px;
     font-size: 0.9rem;
 }}
-.reason span {{ color: var(--text-main); }}
 .reason em {{
     font-style: normal;
-    font-weight: 700;
-    color: var(--text-main);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
 }}
 .bar {{
-    height: 8px;
+    height: 6px;
     margin-top: 6px;
     border-radius: 999px;
     background: var(--track);
@@ -538,84 +494,98 @@ st.markdown(f"""<style>
     display: block;
     height: 100%;
     border-radius: 999px;
-    animation: grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }}
 .up .bar i {{ background: var(--bar-up); }}
 .down .bar i {{ background: var(--bar-down); }}
 
-/* Plot & About Containers */
+/* Metrics & Panels */
+[data-testid="stMetric"] {{
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+}}
+[data-testid="stMetricLabel"] p {{
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.72rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted) !important;
+}}
+[data-testid="stMetricValue"] {{
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 1.5rem !important;
+    font-weight: 600 !important;
+}}
 .st-key-plot, .st-key-about, [data-testid="stExpander"] details {{
-    background: var(--bg-card) !important;
+    background: var(--bg-elevated) !important;
     border: 1px solid var(--border) !important;
-    border-radius: 14px !important;
-    padding: 20px !important;
-    box-shadow: var(--shadow);
-    animation: rise 0.5s ease both;
+    border-radius: 16px !important;
+    padding: 22px !important;
 }}
 .st-key-plot img {{ border-radius: 10px; }}
 
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(10px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes grow {{ from {{ width: 0; }} }}
-@keyframes shake {{ 25% {{ transform: translateX(-5px); }} 75% {{ transform: translateX(5px); }} }}
-@media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; transition: none !important; }} }}
 </style>""", unsafe_allow_html=True)
 
-# --- Banner & Steps ---
-uri = base64.b64encode(BANNER.encode()).decode()
+# --- Hero Header ---
 st.markdown(
-    f'<img class="banner" alt="Machine Failure Detection" src="data:image/svg+xml;base64,{uri}">',
+    '<div class="hero">'
+    '<div>'
+    '<div class="hero-kicker">(PREDICTIVE MAINTENANCE) · RANDOM FOREST + SHAP</div>'
+    '<h1>Machine Failure,<br><em>made visible.</em></h1>'
+    '</div>'
+    '<p class="hero-sub">Enter live sensor readings below to evaluate failure risk and inspect the exact features driving the model decision.</p>'
+    '</div>',
     unsafe_allow_html=True
 )
 
-steps = [
-    ("1. Enter sensor readings", "Use the side panel or load a healthy/failure preset."),
-    ("2. Run prediction", "The Random Forest model evaluates the machine state."),
-    ("3. Inspect explanation", "Review the risk score and top contributing SHAP factors.")
-]
-guide = st.empty()
-guide.markdown(
-    '<div class="steps">'
-    + "".join(f'<div class="step"><b>{t}</b>{d}</div>' for t, d in steps)
-    + '</div>',
-    unsafe_allow_html=True
-)
+# --- Horizontal Input Panel (Replaces Sidebar) ---
+preset_l, preset_r, preset_sp = st.columns([1.2, 1.2, 7.6])
+with preset_l:
+    st.button("Load healthy", on_click=fill, args=EXAMPLES["Healthy"], use_container_width=True)
+with preset_r:
+    st.button("Load failure", on_click=fill, args=EXAMPLES["Failure"], use_container_width=True)
 
-result_tab, global_tab, about_tab = st.tabs([
-    ":material/speed: Prediction",
-    ":material/bar_chart: What matters most",
-    ":material/info: About the model"
-])
+with st.form("inputs"):
+    c1, c2, c3 = st.columns(3)
+    raw = {}
+    with c1:
+        raw["Type"] = st.selectbox("Product quality type", ["L", "M", "H"], key="Type")
+        raw["Air temperature [K]"] = st.text_input("Air temperature [K]", key="Air temperature [K]", help="250 to 350")
+    with c2:
+        raw["Process temperature [K]"] = st.text_input("Process temperature [K]", key="Process temperature [K]", help="250 to 370")
+        raw["Rotational speed [rpm]"] = st.text_input("Rotational speed [rpm]", key="Rotational speed [rpm]", help="500 to 4000")
+    with c3:
+        raw["Torque [Nm]"] = st.text_input("Torque [Nm]", key="Torque [Nm]", help="0 to 120")
+        raw["Tool wear [min]"] = st.text_input("Tool wear [min]", key="Tool wear [min]", help="0 to 400")
+
+    b_sp, b_col = st.columns([7.5, 2.5])
+    with b_col:
+        submitted = st.form_submit_button("Run diagnosis →", type="primary", use_container_width=True)
 
 if submitted:
     st.session_state["last"] = dict(raw)
-if "last" in st.session_state:
-    guide.empty()
 
-if submitted:
-    for i, name in enumerate(LIMITS):
-        problem = next((e for e in validate(raw)[1] if e.startswith(name)), None)
-        if problem:
-            note = "Please fill in this field" if not raw[name].strip() else "Please check this value"
-            field = f".st-key-field{i}"
-            st.markdown(
-                f"<style>{field} {{animation:shake .35s ease 2}} "
-                f"{field} label p {{color:#ef4444 !important}} "
-                f'{field} [data-testid="stTextInputRootElement"] {{border:2px solid #dc2626 !important;}} '
-                f'{field}::after {{content:"{note}"; color:#ef4444; font-size:.78rem; font-weight:600}}</style>',
-                unsafe_allow_html=True
-            )
+# --- Navigation Tabs ---
+result_tab, global_tab, about_tab = st.tabs([
+    "01 · Prediction",
+    "02 · Global importance",
+    "03 · About the model"
+])
 
-# --- Tab 1: Prediction ---
 with result_tab:
     if "last" not in st.session_state:
-        st.info("No prediction yet. Enter sensor values and press **Run Prediction** in the side panel.")
+        st.info("Press **Run diagnosis →** above to inspect the machine state.")
     else:
         row, errors = validate(st.session_state["last"])
         for message in errors:
             st.error(message)
         if not errors:
             try:
-                with st.spinner("Analyzing sensor telemetry..."):
+                with st.spinner("Evaluating sensor telemetry..."):
                     x = engineer(pd.DataFrame([row]))[FEATURES]
                     for c in FEATURES[1:]:
                         lo, hi = train[c].min(), train[c].max()
@@ -634,32 +604,26 @@ with result_tab:
 
                 is_bad = score > 0.5
                 kind = "bad" if is_bad else "good"
-                badge = "Critical Alert" if is_bad else "Normal Operation"
-                title = "Failure risk detected" if is_bad else "No failure flagged"
+                kicker = "● CRITICAL ALERT" if is_bad else "● NORMAL OPERATION"
+                title = "Failure risk detected." if is_bad else "No failure flagged."
                 advice = (
-                    "Suggested next step: inspect this machine immediately before running it further."
+                    "Inspect this machine immediately before running it further."
                     if is_bad else
                     "This is not a guarantee: the model missed 27 of 71 failures in testing."
                 )
 
-                # Sensor Summary Row
-                for column, name in zip(st.columns(5), LIMITS):
-                    label, unit = name[:-1].split(" [")
-                    column.metric(label, f"{row[name]:g} {unit}")
-
-                # Verdict Card & Gauge
                 st.markdown(
                     f'<div class="verdict {kind}">'
-                    f'<div class="verdict-left">'
-                    f'<span class="badge">{badge}</span>'
-                    f'<h2>{"⚠" if is_bad else "✓"} {title}</h2>'
+                    f'<div>'
+                    f'<div class="verdict-kicker">{kicker}</div>'
+                    f'<h2>{title}</h2>'
                     f'<p>{advice}</p>'
                     f'</div>'
-                    f'<div class="score"><b>{score:.2f}</b><span>Risk Score (0–1)</span></div>'
+                    f'<div class="score-box"><b>{score:.2f}</b><span>Raw risk score</span></div>'
                     f'</div>'
                     f'<div class="meter-wrap">'
                     f'<div class="meter"><i class="{kind}" style="width:{score * 100:.0f}%"></i><u></u></div>'
-                    f'<div class="scale"><span>0.0 (Safe)</span><span>Threshold: 0.50</span><span>1.0 (Failure)</span></div>'
+                    f'<div class="scale"><span>0.00 SAFE</span><span>THRESHOLD 0.50</span><span>1.00 FAILURE</span></div>'
                     f'</div>',
                     unsafe_allow_html=True
                 )
@@ -682,56 +646,53 @@ with result_tab:
                         for k, v in items.items()
                     )
 
-                st.subheader("Why did the model decide this?")
                 left, right = st.columns(2)
                 left.markdown(
-                    '<div class="group up"><h4>▲ Pushed failure risk up</h4>'
+                    '<div class="group up"><h4>▲ Pushed risk up</h4>'
                     + reasons(effects[effects >= 0.001].head(4))
                     + '</div>',
                     unsafe_allow_html=True
                 )
                 right.markdown(
-                    '<div class="group down"><h4>▼ Pushed failure risk down</h4>'
+                    '<div class="group down"><h4>▼ Pushed risk down</h4>'
                     + reasons(effects[effects <= -0.001].head(4))
                     + '</div>',
                     unsafe_allow_html=True
                 )
                 st.caption(
                     "Longer bar indicates stronger influence on this prediction. "
-                    "These reflect model behavior, not a proven physical root cause."
+                    "These reflect model behavior, not a proven physical cause."
                 )
 
                 with st.expander("Technical details (SHAP values)"):
-                    st.write(f"Baseline average score: **{base:.3f}** | This machine's score: **{score:.3f}**")
+                    st.write(f"Baseline score: **{base:.3f}** · Current input: **{score:.3f}**")
                     st.table(effects.rename("SHAP effect").map("{:.3f}".format))
             except Exception as e:
-                st.error(f"Prediction failed for this input ({type(e).__name__}). Please check the values.")
+                st.error(f"Prediction failed ({type(e).__name__}). Please check your inputs.")
 
-# --- Tab 2: Global Importance ---
 with global_tab:
     with st.container(border=True, key="plot"):
-        st.subheader("What matters most to the model")
-        st.caption("Global SHAP importance across the dataset, not just the current reading.")
+        st.subheader("Global feature importance")
+        st.caption("Overall SHAP view across the evaluation dataset.")
         image = HERE.parent / "eval_xai/outputs/shap_global.png"
         if image.exists():
             st.columns([1, 6, 1])[1].image(str(image), use_container_width=True)
         else:
             st.info("Run evaluate_and_explain.py to generate the global plot.")
 
-# --- Tab 3: About ---
 with about_tab:
     with st.container(border=True, key="about"):
         st.subheader("Model evaluation metrics")
         for column, (label, value, meaning) in zip(st.columns(4), [
             ("Recall", "0.62", "Share of real failures caught"),
             ("Precision", "0.92", "Share of alarms that were right"),
-            ("F1 Score", "0.74", "Balance of recall and precision"),
+            ("F1 Score", "0.74", "Balance of recall & precision"),
             ("ROC-AUC", "0.94", "How well it ranks risky machines")
         ]):
             column.metric(label, value)
             column.caption(meaning)
         st.markdown("---")
         st.write(
-            "Random Forest classifier evaluated on **2,000 held-out rows** of the synthetic **AI4I 2020** dataset. "
-            "Scores are raw model outputs and are not calibrated probabilities."
+            "Random Forest classifier scored on **2,000 held-out rows** of the synthetic **AI4I 2020** dataset. "
+            "Scores are raw outputs and not calibrated probabilities."
         )
