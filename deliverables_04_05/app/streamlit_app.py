@@ -1,3 +1,4 @@
+import base64
 import math
 import sys
 from pathlib import Path
@@ -9,37 +10,64 @@ sys.path.insert(0, str(HERE.parent / "eval_xai"))
 st.set_page_config(page_title="Machine Failure Detection", page_icon=":material/precision_manufacturing:", layout="wide")
 
 # White theme set from inside the app, so no config.toml is needed
-THEME = {"base": "light", "primaryColor": "#1f2328", "backgroundColor": "#ffffff",
-         "secondaryBackgroundColor": "#f6f6f4", "textColor": "#1f2328"}
+THEME = {"base": "light", "primaryColor": "#1d4ed8", "backgroundColor": "#ffffff",
+         "secondaryBackgroundColor": "#f1f5fb", "textColor": "#172033"}
 if st.get_option("theme.base") != "light":
     for key, value in THEME.items():
         st._config.set_option(f"theme.{key}", value)
     st.rerun()
 
+def gear(x, y, r, color, seconds, direction):
+    teeth = "".join(f'<rect x="-7" y="{-r - 12}" width="14" height="16" rx="3" transform="rotate({a})"/>'
+                    for a in range(0, 360, 36))
+    return (f'<g transform="translate({x} {y})" fill="{color}"><g>{teeth}<circle r="{r}"/>'
+            f'<circle r="{r * 0.4}" fill="#1e40af"/><animateTransform attributeName="transform" type="rotate" '
+            f'from="0" to="{360 * direction}" dur="{seconds}s" repeatCount="indefinite"/></g></g>')
+
+
+BANNER = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" font-family="Segoe UI,Arial,sans-serif">'
+          '<defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#1e3a8a"/>'
+          '<stop offset="1" stop-color="#2563eb"/></linearGradient></defs>'
+          '<rect width="1200" height="220" rx="16" fill="url(#g)"/>'
+          + gear(990, 95, 56, "#93c5fd", 16, 1) + gear(1090, 148, 36, "#ffffff", 11, -1)
+          + '<text x="48" y="92" font-size="42" font-weight="700" fill="#fff">Machine Failure Detection</text>'
+          '<text x="48" y="132" font-size="21" fill="#dbeafe">Check a machine from its sensor readings</text>'
+          '<path d="M48 178H280l14-24 18 44 16-32 12 12H760" fill="none" stroke="#bfdbfe" stroke-width="3"/></svg>')
+
 st.markdown("""<style>
+.stApp {background:#f6f8fc}
 .block-container {max-width:1180px; padding-top:3.5rem}
-.head {border-bottom:3px solid #1f2328; padding-bottom:14px; margin-bottom:10px}
-.head h1 {font-size:2rem; padding:0; margin:0} .head p {margin:6px 0 0; color:#5c6168}
-[data-testid="stFormSubmitButton"] button {min-height:48px; font-size:1.05rem}
-.verdict {border:1px solid #dcdcd8; border-left:8px solid; border-radius:6px; padding:18px 22px}
-.verdict.bad {border-left-color:#c62828; background:#fdf3f2}
-.verdict.good {border-left-color:#2e7d32; background:#f3f8f3}
-.verdict h2 {padding:0; margin:0; font-size:1.5rem} .verdict p {margin:6px 0 0}
-.score {margin-top:14px} .score b {font-size:2.4rem} .score span {margin-left:10px; color:#5c6168}
-.meter {position:relative; height:10px; background:#e6e6e2; border-radius:2px}
-.meter i, .bar i {display:block; height:100%; border-radius:2px}
-.meter i.bad {background:#c62828} .meter i.good {background:#2e7d32}
-.meter u {position:absolute; left:50%; top:-5px; width:2px; height:20px; background:#1f2328}
-.scale {display:flex; justify-content:space-between; font-size:.8rem; color:#5c6168; margin-top:8px}
-.group h4 {padding:0 0 4px; font-size:1rem; border-bottom:1px solid #dcdcd8}
+[data-testid="stSidebar"] {background:#fff; border-right:1px solid #dbe3f0; border-top:5px solid #1d4ed8}
+[data-testid="stForm"], [data-testid="stMetric"], .step, .group {background:#fff; border:1px solid #dbe3f0; border-radius:12px; box-shadow:0 2px 8px rgba(30,58,138,.06)}
+.banner {width:100%}
+.steps {display:flex; gap:14px; flex-wrap:wrap; margin:6px 0}
+.step {flex:1; min-width:200px; padding:16px 18px; border-top:3px solid #2563eb}
+.step b {display:block; color:#1d4ed8; margin-bottom:4px}
+.stButton button, [data-testid="stFormSubmitButton"] button {border-radius:8px; min-height:44px}
+.verdict {display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:22px 26px; border-radius:14px; border:2px solid}
+.verdict.bad {border-color:#dc2626; background:#fef2f2} .verdict.good {border-color:#16a34a; background:#f0fdf4}
+.verdict h2 {padding:0; margin:0} .verdict p {margin:6px 0 0}
+.score {text-align:center} .score b {font-size:2.8rem; display:block; line-height:1.1} .score span {font-size:.8rem; color:#526079}
+.meter {position:relative; height:12px; margin-top:14px; border-radius:8px; background:#dbe3f0}
+.meter i, .bar i {display:block; height:100%; border-radius:8px}
+.meter i.bad {background:#dc2626} .meter i.good {background:#16a34a}
+.meter u {position:absolute; left:50%; top:-4px; width:2px; height:20px; background:#172033}
+.scale {display:flex; justify-content:space-between; font-size:.8rem; color:#526079; margin:6px 0 10px}
+.group {padding:14px 18px} .group h4 {padding:0 0 8px}
 .reason {margin:12px 0} .reason > div:first-child {display:flex; justify-content:space-between; gap:10px}
 .reason em {font-style:normal; font-weight:700}
-.bar {height:6px; margin-top:5px; background:#eeeeea}
-.up .bar i {background:#c62828} .down .bar i {background:#2e7d32}
-</style>
-<div class="head"><h1>Machine Failure Detection</h1>
-<p>Enter the machine's current sensor readings, then press <b>Check machine</b>.</p></div>""",
+.bar {height:8px; margin-top:5px; border-radius:8px; background:#e8eef8}
+.up .bar i {background:#dc2626} .down .bar i {background:#2563eb}
+</style>""", unsafe_allow_html=True)
+uri = base64.b64encode(BANNER.encode()).decode()
+st.markdown(f'<img class="banner" alt="Machine Failure Detection" src="data:image/svg+xml;base64,{uri}">',
             unsafe_allow_html=True)
+steps = [("1. Enter readings", "Use the side panel, or load an example."),
+         ("2. Press Predict", "The model checks the machine."),
+         ("3. Read the result", "See the score and what affected it.")]
+guide = st.empty()
+guide.markdown('<div class="steps">' + "".join(f'<div class="step"><b>{t}</b>{d}</div>' for t, d in steps)
+               + '</div>', unsafe_allow_html=True)
 
 # (hard minimum, hard maximum, example)
 LIMITS = {"Air temperature [K]": (250, 350, 300.0), "Process temperature [K]": (250, 370, 310.0),
@@ -96,29 +124,31 @@ def fill(kind, values):
 for name, (_, _, example) in LIMITS.items():
     st.session_state.setdefault(name, str(example))
 
-inputs, output = st.columns([2, 3], gap="large")
-
-with inputs:
-    st.subheader("Sensor readings")
-    st.caption("Want to try it first? Load an example.")
+with st.sidebar:
+    st.header(":material/sensors: Sensor readings")
     for column, (label, args) in zip(st.columns(2), EXAMPLES.items()):
-        column.button(label, on_click=fill, args=args, width="stretch")
+        column.button(label.split()[0], on_click=fill, args=args, width="stretch",
+                      icon=":material/check_circle:" if label.startswith("Healthy") else ":material/warning:")
     with st.form("inputs"):
-        raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type",
-                                    help="L = low, M = medium, H = high")}
-        pair = None
-        for i, (name, (lo, hi, _)) in enumerate(LIMITS.items()):
-            if i % 2 == 0:
-                pair = st.columns(2)
-            raw[name] = pair[i % 2].text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
-        submitted = st.form_submit_button("Check machine", type="primary", width="stretch")
+        raw = {"Type": st.selectbox("Type (product quality)", ["L", "M", "H"], key="Type")}
+        headings = {"Air temperature [K]": ":material/thermostat: Temperatures",
+                    "Rotational speed [rpm]": ":material/settings: Motion and wear"}
+        for name, (lo, hi, _) in LIMITS.items():
+            if name in headings:
+                st.markdown(f"**{headings[name]}**")
+            raw[name] = st.text_input(name, key=name, help=f"Allowed: {lo} to {hi}")
+        submitted = st.form_submit_button("Predict", type="primary", width="stretch",
+                                          icon=":material/analytics:")
 
-with output:
-    result_tab, global_tab, about_tab = st.tabs(["Prediction", "What matters most", "About the model"])
+result_tab, global_tab, about_tab = st.tabs(
+    [":material/speed: Prediction", ":material/bar_chart: What matters most", ":material/info: About the model"])
+
+if submitted:
+    guide.empty()
 
 with result_tab:
     if not submitted:
-        st.info("No result yet. Fill in the readings and press Check machine.")
+        st.info("No prediction yet. Press Predict in the side panel (top-left arrow on phones).")
     else:
         row, errors = validate(raw)
         for message in errors:
@@ -141,6 +171,9 @@ with result_tab:
                 kind, title, advice = (("bad", "Failure risk detected", "Suggested next step: inspect this machine before running it further.")
                                        if score > 0.5 else
                                        ("good", "No failure flagged", "This is not a guarantee: the model missed 27 of 71 failures in testing."))
+                for column, name in zip(st.columns(5), LIMITS):
+                    label, unit = name[:-1].split(" [")
+                    column.metric(label, f"{row[name]:g} {unit}")
                 st.markdown(f'<div class="verdict {kind}"><h2>{title}</h2><p>{advice}</p>'
                             f'<div class="score"><b>{score:.2f}</b><span>raw score, not a probability</span></div>'
                             f'<div class="meter"><i class="{kind}" style="width:{score * 100:.0f}%"></i><u></u></div>'
